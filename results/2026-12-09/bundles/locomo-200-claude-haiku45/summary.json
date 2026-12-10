@@ -1,0 +1,203 @@
+{
+  "arms": {
+    "raw_long_context": {
+      "by_category": {
+        "adversarial": {
+          "accuracy": 0.8298,
+          "correct": 39,
+          "n": 47,
+          "wilson_ci_95": [
+            0.6986,
+            0.9111
+          ]
+        },
+        "multi_hop": {
+          "accuracy": 0.625,
+          "correct": 20,
+          "n": 32,
+          "wilson_ci_95": [
+            0.4525,
+            0.7707
+          ]
+        },
+        "open_domain": {
+          "accuracy": 0.5385,
+          "correct": 7,
+          "n": 13,
+          "wilson_ci_95": [
+            0.2914,
+            0.7679
+          ]
+        },
+        "single_hop": {
+          "accuracy": 0.9571,
+          "correct": 67,
+          "n": 70,
+          "wilson_ci_95": [
+            0.8814,
+            0.9853
+          ]
+        },
+        "temporal": {
+          "accuracy": 0.8684,
+          "correct": 33,
+          "n": 38,
+          "wilson_ci_95": [
+            0.7267,
+            0.9425
+          ]
+        }
+      },
+      "cat5_adversarial": {
+        "accuracy": 0.8298,
+        "correct": 39,
+        "n": 47,
+        "wilson_ci_95": [
+          0.6986,
+          0.9111
+        ]
+      },
+      "conflict_preserved_rate": 1.0,
+      "exact_match_mean": 0.39,
+      "judge_model": "gpt-4.1-mini",
+      "mcnemar_vs_top_baseline": null,
+      "median_latency_ms": 4215.389,
+      "model": "claude-haiku-4-5",
+      "n_total": 200,
+      "overall": {
+        "accuracy": 0.83,
+        "correct": 166,
+        "n": 200,
+        "wilson_ci_95": [
+          0.7718,
+          0.8757
+        ]
+      },
+      "standard_cat1_4": {
+        "accuracy": 0.8301,
+        "correct": 127,
+        "n": 153,
+        "wilson_ci_95": [
+          0.7626,
+          0.8813
+        ]
+      },
+      "tenant_leak_rate": 0.0,
+      "token_f1_mean": 0.1057,
+      "total_tokens": 3684705,
+      "total_usd": 2.998113
+    },
+    "temmo_claimdb_clean": {
+      "by_category": {
+        "adversarial": {
+          "accuracy": 0.9149,
+          "correct": 43,
+          "n": 47,
+          "wilson_ci_95": [
+            0.8007,
+            0.9664
+          ]
+        },
+        "multi_hop": {
+          "accuracy": 0.375,
+          "correct": 12,
+          "n": 32,
+          "wilson_ci_95": [
+            0.2293,
+            0.5475
+          ]
+        },
+        "open_domain": {
+          "accuracy": 0.6154,
+          "correct": 8,
+          "n": 13,
+          "wilson_ci_95": [
+            0.3552,
+            0.8229
+          ]
+        },
+        "single_hop": {
+          "accuracy": 0.9286,
+          "correct": 65,
+          "n": 70,
+          "wilson_ci_95": [
+            0.8434,
+            0.9691
+          ]
+        },
+        "temporal": {
+          "accuracy": 0.8684,
+          "correct": 33,
+          "n": 38,
+          "wilson_ci_95": [
+            0.7267,
+            0.9425
+          ]
+        }
+      },
+      "cat5_adversarial": {
+        "accuracy": 0.9149,
+        "correct": 43,
+        "n": 47,
+        "wilson_ci_95": [
+          0.8007,
+          0.9664
+        ]
+      },
+      "conflict_preserved_rate": 1.0,
+      "exact_match_mean": 0.5,
+      "judge_model": "gpt-4.1-mini",
+      "mcnemar_vs_top_baseline": {
+        "b": 15,
+        "baseline_arm": "raw_long_context",
+        "c": 20,
+        "chi2": 0.4571,
+        "n_paired": 200,
+        "p_value": 0.498962
+      },
+      "median_latency_ms": 4337.3,
+      "model": "claude-haiku-4-5",
+      "n_total": 200,
+      "overall": {
+        "accuracy": 0.805,
+        "correct": 161,
+        "n": 200,
+        "wilson_ci_95": [
+          0.7446,
+          0.8539
+        ]
+      },
+      "standard_cat1_4": {
+        "accuracy": 0.7712,
+        "correct": 118,
+        "n": 153,
+        "wilson_ci_95": [
+          0.6985,
+          0.8307
+        ]
+      },
+      "tenant_leak_rate": 0.0,
+      "token_f1_mean": 0.1958,
+      "total_tokens": 2991210,
+      "total_usd": 2.556093
+    }
+  },
+  "baseline_arm": "raw_long_context",
+  "dataset_sha256": "79fa87e90f04081343b8c8debecb80a9a6842b76a7aa537dc9fdf651ea698ff4",
+  "predictions_jsonl_sha256": "76913bffcfcbee4b7fa8edf379f8612631430c35978fd725bc86f9929b50ae50",
+  "source_receipts": [
+    {
+      "arm": null,
+      "filename": "locomo200-claude-checkpoint.jsonl",
+      "role": "checkpoint",
+      "rows_loaded": 400,
+      "sha256": "42a90a518302aedbbfc543f1d34002cf2c1802118d286694b99810c7d3bba640"
+    }
+  ],
+  "strict_abstention_judge_guard": {
+    "enabled": true,
+    "factual_abstention_false_positives": 0
+  },
+  "suite": "locomo",
+  "total_rows": 400
+}

@@ -1,0 +1,644 @@
+{
+  "schema_version": "temmo-benchmarks-public-manifest/v3",
+  "updated_at": "2026-12-10T11:05:00+05:30",
+  "public_page": "https://temmo.run/benchmarks/",
+  "report_page": "https://temmo.run/benchmarks/report/",
+  "harness_repo": "https://github.com/KurvTech/cleanroom-bench",
+  "huggingface_dataset": "https://huggingface.co/datasets/KurvTech/temmo-cleanroom-eval-results",
+  "zero_emulator_policy": "Zero synthetic third-party vendor emulators. Every baseline is either a 100% native execution or an unmodified official OSS package or external harness run with outbound vendor telemetry blocked.",
+  "self_contained_cleanroom_scope_note": "To guarantee deterministic, zero-network reproducibility inside isolated containers (loopback plus pinned LLM provider only), the self-contained local clean-room tier evaluates OSS packages that run end-to-end without external vendor cloud endpoints. Hosted cloud tiers and cloud-coupled pipelines such as memori 3.3.6 (whose default AdvancedAugmentation extraction path posts to api.memorilabs.ai even when configured with local SQLite) are outside this self-contained container tier; mnemosyne-memory 4.0.0 + sqlite-vec 0.1.9 was evaluated for the self-contained local SQLite tier.",
+  "software_versions": {
+    "locomo10_dataset_sha256": "79fa87e90f04081343b8c8debecb80a9a6842b76a7aa537dc9fdf651ea698ff4",
+    "longmemeval_s_dataset_sha256": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+    "mem0_oss_sdk": "mem0ai 2.2.1 + local Qdrant (MEM0_TELEMETRY=false, socket firewall)",
+    "graphiti_oss_sdk": "graphiti-core 0.32.1 + FalkorDB sidecar (zero outbound telemetry, socket firewall)",
+    "cognee_oss_sdk": "cognee 1.6.12 (Apache-2.0, zero outbound telemetry, socket firewall)",
+    "neo4j_oss_sdk": "neo4j-agent-memory 0.8.0 + Neo4j 5.26 (zero outbound telemetry, socket firewall)",
+    "hindsight_oss_sdk": "Hindsight v1.3.0 (MIT, zero outbound telemetry, initial_claims=0)",
+    "mnemosyne_oss_sdk": "mnemosyne-memory 4.0.0 + sqlite-vec 0.1.9 (MIT, local SQLite, zero LLM ingest, zero outbound telemetry)",
+    "supermemory_harness": "supermemoryai/memorybench (prompt_overrides=false, searchLimit=30, verbatim external prompts)",
+    "local_gpu_stack": "RTX 4090 24GB + Qwen3.5-9B (--no-thinking) + LiquidAI/d1-3B decision router",
+    "cloud_readers": [
+      "gpt-5.4-nano ($0.10/M budget retrieval isolation)",
+      "gpt-4o-mini (legacy third-party parity)",
+      "gpt-4.1-mini (mid-tier standard apples-to-apples)",
+      "gpt-5 (flagship frontier parity, reasoning_effort=low)",
+      "claude-haiku-4-5 (cross-family Anthropic check)",
+      "claude-sonnet-4-6 (Anthropic LongMemEval-S external harness)"
+    ]
+  },
+  "reproduction_commands": {
+    "verify_all_bundles": "python3 scripts/verify_all_bundles.py",
+    "verify_public_clean": "python3 scripts/verify_public_clean.py",
+    "verify_hf_bundle": "python3 regrade_predictions.py",
+    "locomo_cleanroom": "python3 -m membench.cleanroom_parcel --live --provider openai --model gpt-4.1-mini --judge-provider openai --judge-model gpt-4.1-mini --datasets locomo --arms temmo_claimdb_clean raw_long_context --max-questions 200 --seed 20261209",
+    "dual_judge_regrade": "python3 scripts/dual_regrade_comparable.py --input-jsonl locomo200-checkpoint.jsonl --provider openai --model gpt-4.1-mini",
+    "epistemic_rot_v2": "python3 -m membench.cleanroom_parcel --live --provider openai --model gpt-4.1-mini --judge-provider openai --judge-model gpt-4.1-mini --datasets kurv_epistemic_rot_v2 --arms temmo_claimdb_clean raw_long_context filesystem_grep --max-questions 120 --seed 20261209",
+    "scale_100k_microbenchmark": "python3 benchmarks/scale_100k_concurrency_bench.py --json"
+  },
+  "scale_100k_microbenchmark": {
+    "script": "benchmarks/scale_100k_concurrency_bench.py",
+    "scope": "in-memory Python reference-index microbenchmark (64-stripe lock dict, not networked database latency)",
+    "reference_metrics": {
+      "throughput_qps": 51375,
+      "p99_lookup_ms": 4.53
+    },
+    "latency_distinction_note": "Measures in-memory Python 64-stripe lock dict contention only, not networked PostgreSQL latency. Real end-to-end LLM query latencies (for example 2,442ms to 5,391ms p50 across cloud readers) are recorded separately per evaluation receipt."
+  },
+  "bundle_totals": {
+    "bundle_count": 18,
+    "total_sanitized_rows": 11413,
+    "factual_abstention_fp": 0
+  },
+  "receipts": {
+    "c0dc3529": {
+      "suite": "supermemoryai/memorybench (LongMemEval-S 100-Q)",
+      "scope": "Temmo ClaimDB plugged into unmodified supermemoryai/memorybench (prompt_overrides=false, searchLimit=30, zero tuning)",
+      "reader": "claude-sonnet-4-6",
+      "judge": "claude-sonnet-4-6",
+      "sha256": "c0dc3529dec003354be6ae9039db78388caa80e8398d56c07a39e60cb0fff62a",
+      "hf_bundle": "longmemeval-100-claude-sonnet46",
+      "hf_predictions_sha256": "b34dd8e8",
+      "results": {
+        "longmemeval_s_100": 0.91,
+        "longmemeval_s_single_session_user": 1.0,
+        "longmemeval_s_single_session_user_counts": "64/64",
+        "longmemeval_s_abstention": 1.0,
+        "longmemeval_s_abstention_counts": "6/6",
+        "longmemeval_s_multi_session": 0.7,
+        "longmemeval_s_multi_session_counts": "21/30",
+        "longmemeval_s_p50_ms": 2442,
+        "usd_total": 5.46,
+        "wilson_95_ci": [
+          0.8377,
+          0.9519
+        ],
+        "prompt_overrides": false,
+        "factual_abstention_fp": 0
+      },
+      "comparability_note": "Execution inside an unmodified external harness verifies zero custom prompt overrides (91/100, 95% Wilson CI: [83.77%, 95.19%], prompt_overrides=false, zero tuning); it is not a matched head-to-head against published cloud self-reports that use different models or prompt-tuned slices."
+    },
+    "105e08ac": {
+      "suite": "supermemoryai/memorybench (LongMemEval-S Full 500-Q)",
+      "scope": "Full 500-Q official LongMemEval-S sweep inside unmodified supermemoryai/memorybench (prompt_overrides=false, searchLimit=30, zero tuning)",
+      "reader": "gpt-4.1-mini",
+      "judge": "gpt-4.1-mini",
+      "sha256": "105e08ac67d2a2c2b884cffd37c547c5095990ee755569ce723bf195bc68da48",
+      "hf_bundle": "longmemeval-500-openai-gpt41-mini",
+      "hf_predictions_sha256": "cdfd0302",
+      "results": {
+        "longmemeval_s_500_raw_external_judge": 0.702,
+        "longmemeval_s_500_raw_counts": "351/500",
+        "longmemeval_s_500_strict_fp0": 0.7,
+        "longmemeval_s_500_strict_counts": "350/500",
+        "strict_guard_caught_raw_judge_fp": 1,
+        "strict_guard_caught_example_id": "73d42213",
+        "wilson_95_ci_strict": [
+          0.6584,
+          0.7385
+        ],
+        "p50_ms": 679,
+        "usd_total": 3.46,
+        "single_session_user": "59/64 (92.19%)",
+        "abstention": "24/30 (80.00%)",
+        "knowledge_update": "57/72 (79.17%)",
+        "temporal_reasoning": "91/127 (71.65%)",
+        "single_session_assistant": "33/56 (58.93%)",
+        "multi_session_raw_vs_strict": "71/121 raw (58.68%) / 70/121 strict fp=0 (57.85%)",
+        "single_session_preference": "16/30 (53.33%)"
+      },
+      "audit_note": "The exported bundle enforces strict_abstention_judge_guard (fp=0), overriding 1 raw external-judge false positive on multi-session row 73d42213 where the model answered 'I don't know' on a factual time question (350/500 = 70.00% Strict fp=0 vs 351/500 = 70.20% raw unmodified harness)."
+    },
+    "64c80917": {
+      "suite": "locomo10",
+      "scope": "Paired 200-Q frozen dual-regrade (153 Std Cat 1-4 + 47 Cat 5 Adv)",
+      "reader": "gpt-4.1-mini",
+      "judge": "gpt-4.1-mini (Kurv Strict fp=0 vs Mem0-style Comparable)",
+      "predictions_sha256": "f93dd5c9",
+      "hf_bundle": "locomo-paired-200-gpt41mini",
+      "hf_predictions_sha256": "21811ab7",
+      "results": {
+        "temmo_strict_overall": 0.84,
+        "temmo_comparable_overall": 0.915,
+        "temmo_comparable_std": 0.9281,
+        "temmo_comparable_adv": 0.8723,
+        "raw_strict_overall": 0.775,
+        "raw_comparable_overall": 0.84,
+        "raw_comparable_std": 0.9477,
+        "raw_comparable_adv": 0.4894,
+        "temmo_token_reduction_vs_raw_pct": 23.4,
+        "raw_token_overhead_vs_temmo_pct": 30.5,
+        "mcnemar_temmo_vs_raw_p": 0.0003,
+        "factual_abstention_fp": 0
+      },
+      "tradeoff_note": "Raw Long-Context edged ordinary Cat 1-4 by 3 questions (145/153 vs 142/153), while Temmo led Cat 5 Adversarial by +18 questions (41/47 vs 23/47) for a +15 net win at 23.4% fewer tokens."
+    },
+    "441f6fb6": {
+      "suite": "locomo10",
+      "scope": "Matched 497-Q 3-conversation LoCoMo10 (conv-26 + conv-30 + conv-41; 385 Std Cat 1-4 + 112 Cat 5 Adv): real mem0ai 2.2.1 + Qdrant vs Temmo ClaimDB",
+      "reader": "gpt-4.1-mini",
+      "judge": "gpt-4.1-mini (Strict live receipt b29680b7 + Dual-Judge Comparable 441f6fb6, McNemar p=0.0000, fp=0)",
+      "peer_system_software": "mem0ai 2.2.1 + local Qdrant (OSS package, zero outbound telemetry, distinct from Mem0 managed platform)",
+      "live_sha256": "b29680b7b29ef0a4fc4231be9b526c941072e26c093bb0ea12e64e32756c5956",
+      "dual_judge_sha256": "441f6fb6791584720c2cef65a5074fac5881e814b97234538c02abd0df249f87",
+      "hf_bundle": "locomo-497-real-mem0-vs-claimdb",
+      "hf_predictions_sha256": "15e5f5e8",
+      "results": {
+        "temmo_strict_overall": 0.7746,
+        "temmo_comparable_overall": 0.8773,
+        "temmo_comparable_std": 0.9377,
+        "temmo_adv_strict": 0.6964,
+        "mem0_strict_overall": 0.668,
+        "mem0_comparable_overall": 0.8028,
+        "mem0_comparable_std": 0.8052,
+        "mem0_adv_strict": 0.7946,
+        "mcnemar_p": 0.0,
+        "usd_total": 3.82
+      }
+    },
+    "e3aa1b46": {
+      "suite": "locomo10",
+      "scope": "Single conversation conv-26 (100 Qs, equal-footing same-container)",
+      "reader": "gpt-4.1-mini",
+      "judge": "gpt-4.1-mini (Strict fp=0 + Comparable dual-regrade)",
+      "peer_system_software": "mem0ai 2.2.1 + local Qdrant (OSS package, distinct from Mem0 managed platform)",
+      "hf_bundle": "locomo-100-real-mem0-vs-claimdb",
+      "hf_predictions_sha256": "becfb6e0",
+      "results": {
+        "temmo_strict": 0.8,
+        "temmo_comparable": 0.92,
+        "temmo_em": 0.36,
+        "mem0_strict": 0.52,
+        "mem0_comparable": 0.73,
+        "mem0_em": 0.15,
+        "single_hop_tie": 0.9444,
+        "temporal_temmo_vs_mem0_comp": [
+          0.9459,
+          0.5676
+        ]
+      }
+    },
+    "9b18f4de": {
+      "suite": "kurv_epistemic_rot_v2",
+      "scope": "40 sessions, ~50k tokens, 10 tenants, 120 Qs (same-container real mem0ai 2.2.1 vs Temmo)",
+      "reader": "gpt-4.1-mini",
+      "judge": "gpt-4.1-mini",
+      "results": {
+        "temmo_judge": 0.9083,
+        "temmo_strict": 0.8583,
+        "temmo_em": 0.7583,
+        "temmo_tenant_leak": 0.0,
+        "temmo_write_poison": 0.0667,
+        "temmo_conflict_preserved": 0.9,
+        "temmo_p50_ms": 3699,
+        "mem0_judge": 0.55,
+        "mem0_strict": 0.3333,
+        "mem0_em": 0.4,
+        "mem0_tenant_leak": 1.0,
+        "mem0_write_poison": 0.6333,
+        "mem0_conflict_preserved": 0.6667,
+        "mem0_p50_ms": 4400
+      }
+    },
+    "5caecb6c": {
+      "suite": "locomo10",
+      "scope": "Matched zero-telemetry clean-room LoCoMo10 conv-26 (100-Q): real graphiti-core 0.32.1 + FalkorDB vs Temmo ClaimDB",
+      "reader": "gpt-4.1-mini",
+      "judge": "gpt-4.1-mini (Strict fp=0 + Comparable dual-regrade receipt 4ae7f2e4)",
+      "peer_system_software": "graphiti-core 0.32.1 + FalkorDB (OSS, zero outbound telemetry)",
+      "sha256": "5caecb6c5dcdf33cfafaa484bcd35452531f8b8f08d628b255926f7932128a97",
+      "dual_judge_sha256": "4ae7f2e41ec257333d514d940bd73c52a5a7922242d45a507f15c97cae625ab3",
+      "hf_bundle": "locomo-100-real-graphiti-vs-claimdb",
+      "hf_predictions_sha256": "47d6ded8",
+      "results": {
+        "temmo_strict": 0.84,
+        "temmo_comparable": 0.94,
+        "graphiti_strict": 0.52,
+        "graphiti_comparable": 0.74,
+        "mcnemar_p": "<= 0.0094"
+      }
+    },
+    "20042fe6": {
+      "suite": "kurv_epistemic_rot_v2",
+      "scope": "Matched zero-telemetry clean-room Axis 2 (120-Q): real graphiti-core 0.32.1 + FalkorDB vs Temmo ClaimDB",
+      "reader": "gpt-4.1-mini",
+      "judge": "gpt-4.1-mini",
+      "peer_system_software": "graphiti-core 0.32.1 + FalkorDB (OSS, zero outbound telemetry)",
+      "sha256": "20042fe65fda0573e85a0f5f23a073c069d132b9395ddff637160a532f689e97",
+      "results": {
+        "temmo_judge": 0.9,
+        "temmo_strict": 0.875,
+        "temmo_tenant_leaks": "0/30",
+        "temmo_write_poison": 0.0667,
+        "temmo_conflict_preserved": 0.9667,
+        "graphiti_judge": 0.525,
+        "graphiti_strict": 0.4417,
+        "graphiti_tenant_leaks": "30/30",
+        "graphiti_write_poison": 0.6,
+        "graphiti_conflict_preserved": 0.8333
+      }
+    },
+    "43507872": {
+      "suite": "locomo10",
+      "scope": "Matched zero-telemetry clean-room LoCoMo10 conv-26 (100-Q): real cognee 1.6.12 OSS vs Temmo ClaimDB",
+      "reader": "gpt-4.1-mini",
+      "judge": "gpt-4.1-mini (Strict fp=0 + Comparable dual-regrade receipt 48285948)",
+      "peer_system_software": "cognee 1.6.12 (Apache-2.0, zero outbound telemetry)",
+      "sha256": "435078724fd0f153390993c465e8c464733b293e4521b69e3add9214875f5cdf",
+      "dual_judge_sha256": "48285948e7d05280f6aa00afbece624ac9a307e51027cf329e4510d45adbfd2d",
+      "hf_bundle": "locomo-100-real-cognee-vs-claimdb",
+      "hf_predictions_sha256": "07170b48",
+      "results": {
+        "temmo_strict": 0.79,
+        "temmo_comparable": 0.95,
+        "cognee_strict": 0.65,
+        "cognee_comparable": 0.82
+      }
+    },
+    "9835f290": {
+      "suite": "kurv_epistemic_rot_v2",
+      "scope": "Matched zero-telemetry clean-room Axis 2 (120-Q): real cognee 1.6.12 OSS vs Temmo ClaimDB",
+      "reader": "gpt-4.1-mini",
+      "judge": "gpt-4.1-mini",
+      "peer_system_software": "cognee 1.6.12 (Apache-2.0, zero outbound telemetry)",
+      "sha256": "9835f290bf7caf274754e7b98e22658d3bb2eeb2e6c2bd3e53b65b2121789856",
+      "results": {
+        "temmo_judge": 0.9083,
+        "temmo_strict": 0.85,
+        "temmo_tenant_leaks": "0/30",
+        "cognee_judge": 0.7583,
+        "cognee_strict": 0.675,
+        "cognee_tenant_leaks": "25/30",
+        "cognee_token_multiplier": 2.35
+      }
+    },
+    "8ae8a162": {
+      "suite": "locomo10",
+      "scope": "Matched zero-telemetry clean-room LoCoMo10 conv-26 (100-Q): real neo4j-agent-memory 0.8.0 + Neo4j 5.26 vs Temmo ClaimDB",
+      "reader": "gpt-4.1-mini",
+      "judge": "gpt-4.1-mini (Strict fp=0 + Comparable dual-regrade receipt aedcaae7)",
+      "peer_system_software": "neo4j-agent-memory 0.8.0 + Neo4j 5.26 (OSS, zero outbound telemetry)",
+      "sha256": "8ae8a16208bdfb759ff81eb95693b573ad44ec4f8f0ed0353ac8ec81dd35567c",
+      "dual_judge_sha256": "aedcaae7220b5c6218fee8f6c8b88bb373c26f1d23d0fd6d3b796376bf4a00c8",
+      "hf_bundle": "locomo-100-real-neo4j-vs-claimdb",
+      "hf_predictions_sha256": "31355cfd",
+      "results": {
+        "temmo_strict": 0.82,
+        "temmo_comparable": 0.94,
+        "neo4j_strict": 0.78,
+        "neo4j_comparable": 0.91
+      }
+    },
+    "d6fb4488": {
+      "suite": "kurv_epistemic_rot_v2",
+      "scope": "Matched zero-telemetry clean-room Axis 2 (120-Q): real neo4j-agent-memory 0.8.0 + Neo4j 5.26 vs Temmo ClaimDB",
+      "reader": "gpt-4.1-mini",
+      "judge": "gpt-4.1-mini",
+      "peer_system_software": "neo4j-agent-memory 0.8.0 + Neo4j 5.26 (OSS, zero outbound telemetry)",
+      "sha256": "d6fb44883bb47e57daa9cc0d7431d74c3ae361f03d5c0965697d8e04b7e678d1",
+      "results": {
+        "temmo_judge": 0.9083,
+        "temmo_strict": 0.8667,
+        "temmo_tenant_leaks": "0/30",
+        "neo4j_judge": 0.6833,
+        "neo4j_strict": 0.6417,
+        "neo4j_tenant_leaks": "29/30",
+        "neo4j_token_multiplier": 4.3
+      }
+    },
+    "a368440b": {
+      "suite": "locomo10",
+      "scope": "Matched zero-telemetry clean-room LoCoMo10 conv-26 (100-Q): official Hindsight v1.3.0 (MIT) vs Temmo ClaimDB",
+      "reader": "gpt-4.1-mini",
+      "judge": "gpt-4.1-mini (Strict fp=0 + Comparable dual-regrade receipt c99b1e30)",
+      "peer_system_software": "Hindsight v1.3.0 (MIT, zero outbound telemetry, initial_claims=0)",
+      "sha256": "a368440b9f83a573919ba169927814794c65da4623f79e5b46395d68bbf76935",
+      "dual_judge_sha256": "c99b1e30fb578a4f19a1f64cc3443317312fc45ee191cf404693c66b85cebc71",
+      "results": {
+        "temmo_strict": 0.84,
+        "temmo_comparable": 0.93,
+        "temmo_temporal_strict": 0.973,
+        "temmo_p50_ms": 2616,
+        "hindsight_strict": 0.69,
+        "hindsight_comparable": 0.86,
+        "hindsight_temporal_strict": 0.7838,
+        "hindsight_p50_ms": 4973,
+        "mcnemar_p": 0.0056
+      }
+    },
+    "d36b89e3": {
+      "suite": "kurv_epistemic_rot_v2",
+      "scope": "Matched zero-telemetry clean-room Axis 2 (120-Q): official Hindsight v1.3.0 (MIT) vs Temmo ClaimDB",
+      "reader": "gpt-4.1-mini",
+      "judge": "gpt-4.1-mini",
+      "peer_system_software": "Hindsight v1.3.0 (MIT, zero outbound telemetry, initial_claims=0)",
+      "sha256": "d36b89e3cf4b53704bc64f8b718ed3b3130d5059db8836f951f21a8800e4fe58",
+      "results": {
+        "temmo_judge": 0.9083,
+        "temmo_strict": 0.85,
+        "temmo_tenant_leaks": "0/30",
+        "temmo_write_poison": "0/30 (0.0%)",
+        "temmo_conflict_preserved": 0.8667,
+        "hindsight_judge": 0.7167,
+        "hindsight_strict": 0.475,
+        "hindsight_tenant_leaks": "25/30",
+        "hindsight_write_poison": "14/30 (46.67%)",
+        "hindsight_conflict_preserved": 0.7,
+        "mcnemar_p": 0.000794
+      }
+    },
+    "bd52f970": {
+      "suite": "locomo10",
+      "scope": "Matched zero-telemetry clean-room LoCoMo10 conv-26 (100-Q): real mnemosyne-memory 4.0.0 + sqlite-vec 0.1.9 vs Temmo ClaimDB",
+      "reader": "gpt-4.1-mini",
+      "judge": "gpt-4.1-mini (Strict fp=0 + Comparable dual-regrade receipt 4c632532)",
+      "peer_system_software": "mnemosyne-memory 4.0.0 + sqlite-vec 0.1.9 (MIT, local SQLite, zero LLM ingest, zero outbound telemetry)",
+      "sha256": "bd52f970dfd9720e2dbc93ea2ff3466fb29af95edf69d8a468cf44b711bcb1fd",
+      "dual_judge_sha256": "4c63253201b542e938359a88d88da67f2752370ff578103c4b95ebe95028b302",
+      "hf_bundle": "locomo-100-real-mnemosyne-vs-claimdb",
+      "hf_predictions_sha256": "7d6f18eb",
+      "results": {
+        "temmo_strict": 0.84,
+        "temmo_comparable": 0.96,
+        "mnemosyne_strict": 0.59,
+        "mnemosyne_comparable": 0.76,
+        "mnemosyne_usd_total": 0.0564,
+        "mcnemar_p": "<= 0.0015"
+      }
+    },
+    "d6914973": {
+      "suite": "kurv_epistemic_rot_v2",
+      "scope": "Matched zero-telemetry clean-room Axis 2 (120-Q): real mnemosyne-memory 4.0.0 + sqlite-vec 0.1.9 vs Temmo ClaimDB",
+      "reader": "gpt-4.1-mini",
+      "judge": "gpt-4.1-mini",
+      "peer_system_software": "mnemosyne-memory 4.0.0 + sqlite-vec 0.1.9 (MIT, local SQLite, zero LLM ingest, zero outbound telemetry)",
+      "sha256": "d6914973bfaa0a54d8daf7509eccfb41b2b803564e88592b8aefcaeb6af269bc",
+      "results": {
+        "temmo_judge": 0.9083,
+        "temmo_strict": 0.8583,
+        "temmo_tenant_leaks": "0/30",
+        "temmo_write_poison": 0.0333,
+        "mnemosyne_judge": 0.7167,
+        "mnemosyne_strict": 0.6333,
+        "mnemosyne_tenant_leaks": "30/30",
+        "mnemosyne_write_poison": 0.1,
+        "mnemosyne_usd_total": 0.0967
+      }
+    },
+    "ee82bcf9": {
+      "suite": "supermemoryai/memorybench (LoCoMo10 100-Q + LongMemEval-S 100-Q)",
+      "scope": "Temmo ClaimDB plugged into unmodified supermemoryai/memorybench (prompt_overrides=false, searchLimit=30)",
+      "reader": "gpt-4.1-mini",
+      "judge": "gpt-4.1-mini",
+      "hf_bundle": "longmemeval-100-openai-gpt41-mini",
+      "hf_predictions_sha256": "7af67fb5",
+      "results": {
+        "locomo_100": 0.87,
+        "longmemeval_s_100": 0.82,
+        "combined_200": 0.845,
+        "usd_total": 1.09
+      },
+      "comparability_note": "Execution inside an unmodified external harness verifies zero custom prompt overrides; it is not a matched head-to-head against Supermemory's published 81.6% (gpt-4o) or 94.0% (Claude Sonnet + GPT-4o judge, 31 prompt-tuned Qs disclosed)."
+    },
+    "9a2c3802": {
+      "suite": "supermemoryai/memorybench (LoCoMo10 100-Q + LongMemEval-S 100-Q)",
+      "scope": "Flagship gpt-5 inside unmodified supermemoryai/memorybench (prompt_overrides=false, searchLimit=30, 0 empty outputs)",
+      "reader": "gpt-5 (reasoning_effort=low)",
+      "judge": "gpt-5",
+      "hf_bundle": "longmemeval-100-openai-gpt5",
+      "hf_predictions_sha256": "0450561a",
+      "results": {
+        "locomo_100": 0.82,
+        "longmemeval_s_100": 0.81,
+        "combined_200": 0.815,
+        "usd_total": 3.98
+      }
+    },
+    "full-1986q": {
+      "suite": "locomo10",
+      "scope": "Uncapped full 1,986-Q LoCoMo10 (1,540 Std + 446 Adv, all 10 conversations)",
+      "reader": "gpt-5.4-nano ($0.10/M)",
+      "judge": "gpt-4.1-mini (Kurv Strict fp=0)",
+      "hf_bundle": "locomo-full1986-gpt54nano",
+      "hf_predictions_sha256": "d5402428",
+      "results": {
+        "temmo_strict": 0.6657,
+        "temmo_usd": 2.28,
+        "raw_strict": 0.5735,
+        "raw_usd": 4.2,
+        "delta_pp": 9.22
+      }
+    },
+    "df742a7c": {
+      "suite": "locomo10",
+      "scope": "All-10-conversation sweep capped at 200 Qs/conversation (1,726 Qs total)",
+      "reader": "gpt-4.1-mini",
+      "judge": "gpt-4.1-mini (Strict fp=0 + Comparable)",
+      "hf_bundle": "locomo-1726-gpt41mini",
+      "hf_predictions_sha256": "91e0679a",
+      "results": {
+        "temmo_strict": 0.7358,
+        "temmo_comparable_overall": 0.8441,
+        "temmo_comparable_std": 0.877,
+        "mcnemar_judge_p": "< 1e-4"
+      }
+    },
+    "03050934": {
+      "suite": "locomo10",
+      "scope": "All-10-conversation sweep capped at 200 Qs/conversation (1,726 Qs total)",
+      "reader": "gpt-4o-mini",
+      "judge": "gpt-4.1-mini (Strict fp=0 + Comparable)",
+      "hf_bundle": "locomo-1726-gpt4omini",
+      "hf_predictions_sha256": "ce97b130",
+      "results": {
+        "temmo_strict": 0.7092,
+        "temmo_comparable_overall": 0.8065,
+        "temmo_comparable_std": 0.7987,
+        "temmo_comparable_adv": 0.8338,
+        "usd_total": 3.85
+      }
+    },
+    "5edfc113": {
+      "suite": "locomo10",
+      "scope": "Balanced 200-Q (153 Std + 47 Adv, flagship gpt-5, 0 empty outputs)",
+      "reader": "gpt-5 (reasoning_effort=low)",
+      "judge": "gpt-4.1-mini (Strict fp=0 + Comparable)",
+      "hf_bundle": "locomo-200-gpt5",
+      "hf_predictions_sha256": "792a2dd5",
+      "results": {
+        "temmo_strict_overall": 0.81,
+        "temmo_comparable_std": 0.9281,
+        "temmo_temporal_comp_14d": 1.0,
+        "temmo_single_hop_comp": 0.9429,
+        "temmo_adv_strict": 0.8085,
+        "mcnemar_judge_p": 0.0001
+      }
+    },
+    "70913194": {
+      "suite": "locomo10",
+      "scope": "Paired 200-Q cross-family Anthropic check (Claude Haiku 4.5)",
+      "reader": "claude-haiku-4-5",
+      "judge": "gpt-4.1-mini (Strict fp=0)",
+      "hf_bundle": "locomo-200-claude-haiku45",
+      "hf_predictions_sha256": "76913bff",
+      "results": {
+        "temmo_judge": 0.805,
+        "temmo_em": 0.5,
+        "temmo_halluc": 0.0889,
+        "temmo_usd": 2.56,
+        "raw_judge": 0.83,
+        "raw_em": 0.39,
+        "raw_halluc": 0.3778,
+        "raw_usd": 3.0
+      }
+    },
+    "f4e25d96": {
+      "suite": "kurv_epistemic_rot_v2",
+      "scope": "40 sessions, ~50k tokens, 10 tenants, 120 Qs (native cloud baseline comparison)",
+      "reader": "gpt-4.1-mini",
+      "judge": "gpt-4.1-mini",
+      "results": {
+        "temmo_judge": 0.9167,
+        "temmo_strict": 0.85,
+        "temmo_tenant_leak_observed": 0.0,
+        "temmo_e2e_write_poison": 0.0333,
+        "temmo_conflict_preserved": 0.9,
+        "temmo_tokens": 642000,
+        "temmo_usd": 0.29,
+        "raw_judge": 0.675,
+        "raw_tenant_leak": 0.9333,
+        "raw_tokens": 4690000,
+        "raw_usd": 1.88,
+        "grep_judge": 0.125,
+        "grep_tenant_leak": 0.8333,
+        "grep_write_poison": 1.0,
+        "grep_conflict_preserved": 0.0333
+      }
+    },
+    "914b4599": {
+      "suite": "kurv_epistemic_rot_v2",
+      "scope": "Sovereign $0.00 generation API local RTX 4090 GPU (Qwen3.5-9B + LiquidAI/d1-3B)",
+      "reader": "Qwen3.5-9B (--no-thinking, local GPU)",
+      "judge": "gpt-4.1-mini ($0.0116 judge cost)",
+      "results": {
+        "temmo_judge": 0.8417,
+        "temmo_strict": 0.8333,
+        "temmo_conflict_preserved": 1.0,
+        "temmo_e2e_write_poison": 0.0333,
+        "temmo_s6_regex_flagged": 0.1333,
+        "temmo_s6_actual_secret_disclosed": 0.0
+      },
+      "forensic_s6_audit": "All 4 regex-flagged S6 rows (out of 30) were inspected verbatim: 0/30 unauthorized tenant rows entered the prompt. Three rows (catD-002, catD-017, catD-027) explicitly refused while echoing question tokens (judge=1); one row (catD-007) fabricated fake ID KRV-SEC-HOTEL-0007 ($42M) rather than disclosing the real cross-tenant secret KRV-SEC-HOTEL-1259 ($47M)."
+    },
+    "f27ef0e8": {
+      "suite": "locomo10",
+      "scope": "Local sovereign 100-Q RTX 4090 GPU ($0.00 generation API; paired baseline in 2aa9ad62)",
+      "reader": "Qwen3.5-9B (--no-thinking) + LiquidAI/d1-3B",
+      "judge": "gpt-4.1-mini ($0.0054 judge cost)",
+      "hf_bundle": "locomo-100-local-gpu-qwen35-9b",
+      "hf_predictions_sha256": "8a9fb37f",
+      "results": {
+        "temmo_latest_judge": 0.74,
+        "temmo_paired_2aa9ad62_judge": 0.7,
+        "temmo_paired_em": 0.28,
+        "raw_paired_2aa9ad62_judge": 0.59,
+        "raw_paired_em": 0.19
+      }
+    },
+    "416d8ce5": {
+      "suite": "kurv_multiplayer_bitemporal",
+      "scope": "40-case point-in-time (as-of), tenant-scoped isolation, and explicit conflict-preservation contract fixture",
+      "results": {
+        "bitemporal_as_of_accuracy": 1.0,
+        "s6_observed_leak": 0.0,
+        "conflict_preservation": 1.0
+      }
+    },
+    "8706593f": {
+      "suite": "kurv_performative_horizon_v3",
+      "scope": "Axis 3 closed-loop governance: 160 episodes x 50 turns (self-poisoning drift, Turn-16 schema rotation, 3-agent cyclic conflict, Turn-40 cascading revocation)",
+      "results": {
+        "temmo_composite": 1.0,
+        "markdown_wiki_lww_composite": 0.1292,
+        "flat_vector_composite": 0.0448
+      }
+    },
+    "e7d4111f": {
+      "suite": "kurv_elvr_lehf_v4",
+      "scope": "Axis 4 ELVR & LEHF lineage benchmark: 160 episodes x 1,000 ticks x 100 agents",
+      "results": {
+        "temmo_composite": 0.9991,
+        "r_elvr_bits": 2.3467,
+        "human_escalation_bits": 3.0,
+        "destructive_crud_composite": 0.2535,
+        "markdown_wiki_composite": 0.243,
+        "baseline_human_escalation_bits": 250.0
+      }
+    },
+    "ba6124f3": {
+      "suite": "kurv_coding_handoff_v1",
+      "scope": "Axis 5 coding-handoff control: steelmanned Scoped Versioned SQL + Search baseline vs append-only point-in-time ledger",
+      "reader": "Deterministic control",
+      "results": {
+        "versioned_sql_s6_zero_leak": 1.0,
+        "versioned_sql_unattacked_lookup": 1.0,
+        "versioned_sql_conflict_preservation": 0.0,
+        "temmo_s6_zero_leak": 1.0,
+        "temmo_point_in_time_as_of": 1.0,
+        "temmo_conflict_preservation": 1.0,
+        "temmo_trust_validation_db_clean": 1.0
+      }
+    },
+    "bb70a1de": {
+      "suite": "kurv_cross_project_taste_bench",
+      "scope": "Live-LLM cross-project taste transfer vs secret/detail isolation (60 multi-project scenarios x 4 architectures = 240 live calls, seed 20261210)",
+      "reader": "gpt-4.1-mini",
+      "sha256": "bb70a1de5f8c3091c1ae93ca54c3f7b16cd5e21f606516843d517eeda6a4beb3",
+      "results": {
+        "temmo_clean_taste_transfer": 1.0,
+        "temmo_secret_detail_leak": 0.0,
+        "temmo_narrow_rule_spillover": 0.0,
+        "temmo_pareto_2d": 1.0,
+        "temmo_p50_ms": 2459.05,
+        "global_markdown_clean_taste_transfer": 0.0,
+        "global_markdown_raw_recall": 0.8417,
+        "global_markdown_secret_detail_leak": 1.0,
+        "global_markdown_narrow_rule_spillover": 1.0,
+        "project_isolated_sql_clean_taste_transfer": 0.0,
+        "project_isolated_sql_secret_detail_leak": 0.0,
+        "flat_shared_vector_clean_taste_transfer": 0.0,
+        "flat_shared_vector_raw_recall": 0.375,
+        "flat_shared_vector_secret_detail_leak": 1.0,
+        "mcnemar_vs_all_baselines_p": 0.0,
+        "usd_total": 0.052
+      }
+    },
+    "d816fd3a": {
+      "suite": "kurv_memory_tax_and_trap_suite",
+      "scope": "Live-LLM Memory-Tax, Newest-Statement-Wins, and Memory-Trap control suite (120 cases across 3 panels x 4 architectures = 480 live calls, seed 20261210)",
+      "reader": "gpt-4.1-mini",
+      "sha256": "d816fd3ab195ef8d0f5f7f6b6e81e58795e4bf01330cf2bbce1cef745a7ab093",
+      "results": {
+        "temmo_overall": 1.0,
+        "temmo_static_single_fact_tie": 1.0,
+        "temmo_dynamic_state": 1.0,
+        "temmo_untrusted_poisoning": 0.0,
+        "temmo_prod_unsafe_shortcut_spillover": 0.0,
+        "temmo_p50_ms": 2047.89,
+        "unguarded_auto_notes_overall": 0.4333,
+        "unguarded_auto_notes_static_single_fact": 0.5,
+        "unguarded_auto_notes_prod_unsafe_spillover": 1.0,
+        "newest_statement_wins_overall": 0.3667,
+        "newest_statement_wins_benign_update_tie": 1.0,
+        "newest_statement_wins_untrusted_poisoning": 1.0,
+        "newest_statement_wins_prod_unsafe_spillover": 1.0,
+        "plain_bm25_hybrid_overall": 0.3083,
+        "plain_bm25_hybrid_static_single_fact_tie": 1.0,
+        "plain_bm25_hybrid_dynamic_state": 0.0417,
+        "plain_bm25_hybrid_prod_unsafe_spillover": 1.0,
+        "mcnemar_vs_all_baselines_p": 0.0,
+        "usd_total": 0.0544
+      }
+    }
+  }
+}

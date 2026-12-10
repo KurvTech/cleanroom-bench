@@ -1,0 +1,86 @@
+cff-version: 1.2.0
+title: "KurvTech Clean-Room Agent Memory Evaluation Suite & Dataset"
+message: "If you use cleanroom-bench or the verified evaluation bundles in your work, please cite this repository and the upstream benchmarks."
+type: software
+authors:
+  - family-names: "Sharma"
+    given-names: "Archit"
+    affiliation: "Kurv Tech"
+date-released: "2026-12-09"
+version: "2026.12.09"
+license: "Apache-2.0"
+repository-code: "https://github.com/KurvTech/cleanroom-bench"
+url: "https://temmo.run/benchmarks/"
+abstract: >-
+  Cold-start, zero-emulator evaluation harness and verified receipt archive for
+  agent memory systems. Evaluates conversational recall (LoCoMo10,
+  LongMemEval-S), synthetic structured-metadata epistemic rot (point-in-time
+  as-of queries, explicit conflict preservation, write-time trust validation,
+  and tenant-scoped isolation), closed-loop performative drift (Axis 3),
+  Epistemic Lineage Verification Ratio and Latent Epistemic Horizon Fidelity
+  (ELVR / LEHF, Axis 4), and multi-agent coding handoffs (Axis 5) with
+  deterministic abstention verification (fp=0 on factual answers).
+keywords:
+  - agent-memory
+  - benchmark
+  - evaluation
+  - locomo
+  - longmemeval
+  - epistemic-rot
+  - elvr
+  - lehf
+  - performative-drift
+  - reproducibility
+  - cleanroom-bench
+references:
+  - type: conference-paper
+    title: "Evaluating Very Long-Term Conversational Memory of LLM Agents"
+    authors:
+      - family-names: "Maharana"
+        given-names: "Adyasha"
+      - family-names: "Lee"
+        given-names: "Dong-Ho"
+      - family-names: "Tulyakov"
+        given-names: "Sergey"
+      - family-names: "Bansal"
+        given-names: "Mohit"
+      - family-names: "Barbieri"
+        given-names: "Francesco"
+      - family-names: "Fang"
+        given-names: "Yuwei"
+    year: 2024
+    collection-title: "Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)"
+    doi: "10.18653/v1/2024.acl-long.747"
+    url: "https://aclanthology.org/2024.acl-long.747/"
+  - type: conference-paper
+    title: "LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory"
+    authors:
+      - family-names: "Wu"
+        given-names: "Di"
+      - family-names: "Wang"
+        given-names: "Hongwei"
+      - family-names: "Yu"
+        given-names: "Wenhao"
+      - family-names: "Zhang"
+        given-names: "Yuwei"
+      - family-names: "Chang"
+        given-names: "Kai-Wei"
+      - family-names: "Yu"
+        given-names: "Dong"
+    year: 2025
+    collection-title: "International Conference on Learning Representations (ICLR 2025)"
+    url: "https://arxiv.org/abs/2410.10813"
+  - type: software
+    title: "memorybench: Open-Source Benchmark Harness for AI Memory Providers"
+    authors:
+      - name: "Supermemory"
+    year: 2026
+    license: "MIT"
+    repository-code: "https://github.com/supermemoryai/memorybench"
+  - type: software
+    title: "memory-benchmarks: Evaluation Harness for Agent Memory Systems"
+    authors:
+      - name: "Mem0"
+    year: 2026
+    license: "Apache-2.0"
+    repository-code: "https://github.com/mem0ai/memory-benchmarks"

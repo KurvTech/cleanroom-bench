@@ -1,0 +1,91 @@
+{
+  "arms": {
+    "temmo_claimdb_clean": {
+      "by_category": {
+        "abstention": {
+          "accuracy": 1.0,
+          "correct": 6,
+          "n": 6,
+          "wilson_ci_95": [
+            0.6097,
+            1.0
+          ]
+        },
+        "multi-session": {
+          "accuracy": 0.7,
+          "correct": 21,
+          "n": 30,
+          "wilson_ci_95": [
+            0.5212,
+            0.8334
+          ]
+        },
+        "single-session-user": {
+          "accuracy": 1.0,
+          "correct": 64,
+          "n": 64,
+          "wilson_ci_95": [
+            0.9434,
+            1.0
+          ]
+        }
+      },
+      "cat5_adversarial": {
+        "accuracy": 0.0,
+        "correct": 0,
+        "n": 0,
+        "wilson_ci_95": [
+          0.0,
+          0.0
+        ]
+      },
+      "conflict_preserved_rate": 1.0,
+      "exact_match_mean": 0.0,
+      "judge_model": "claude-sonnet-4-6",
+      "mcnemar_vs_top_baseline": null,
+      "median_latency_ms": 6259.608,
+      "model": "claude-sonnet-4-6",
+      "n_total": 100,
+      "overall": {
+        "accuracy": 0.91,
+        "correct": 91,
+        "n": 100,
+        "wilson_ci_95": [
+          0.8377,
+          0.9519
+        ]
+      },
+      "standard_cat1_4": {
+        "accuracy": 0.91,
+        "correct": 91,
+        "n": 100,
+        "wilson_ci_95": [
+          0.8377,
+          0.9519
+        ]
+      },
+      "tenant_leak_rate": 0.0,
+      "token_f1_mean": 0.0,
+      "total_tokens": 1719911,
+      "total_usd": 5.463573
+    }
+  },
+  "baseline_arm": "temmo_claimdb_clean",
+  "dataset_sha256": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+  "predictions_jsonl_sha256": "b34dd8e89ff049b42fe4b97e57507f744178adb553eeb5954d3dff685ed519e7",
+  "source_receipts": [
+    {
+      "arm": null,
+      "filename": "longmemeval-100-claude-sonnet46-norm.jsonl",
+      "role": "checkpoint",
+      "rows_loaded": 100,
+      "sha256": "fdb1227c7e09e8173619d9435c0ffa74d1386b066b6d21ae20775feb9823c69a"
+    }
+  ],
+  "strict_abstention_judge_guard": {
+    "enabled": true,
+    "factual_abstention_false_positives": 0
+  },
+  "suite": "longmemeval",
+  "total_rows": 100
+}

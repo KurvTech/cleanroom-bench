@@ -1,0 +1,210 @@
+{
+  "arms": {
+    "raw_long_context": {
+      "by_category": {
+        "adversarial": {
+          "accuracy": 0.5516,
+          "correct": 246,
+          "n": 446,
+          "wilson_ci_95": [
+            0.5052,
+            0.5971
+          ]
+        },
+        "multi_hop": {
+          "accuracy": 0.7753,
+          "correct": 652,
+          "n": 841,
+          "wilson_ci_95": [
+            0.7458,
+            0.8022
+          ]
+        },
+        "open_domain": {
+          "accuracy": 0.1875,
+          "correct": 18,
+          "n": 96,
+          "wilson_ci_95": [
+            0.122,
+            0.277
+          ]
+        },
+        "single_hop": {
+          "accuracy": 0.3723,
+          "correct": 105,
+          "n": 282,
+          "wilson_ci_95": [
+            0.318,
+            0.4301
+          ]
+        },
+        "temporal": {
+          "accuracy": 0.3676,
+          "correct": 118,
+          "n": 321,
+          "wilson_ci_95": [
+            0.3167,
+            0.4216
+          ]
+        }
+      },
+      "cat5_adversarial": {
+        "accuracy": 0.5516,
+        "correct": 246,
+        "n": 446,
+        "wilson_ci_95": [
+          0.5052,
+          0.5971
+        ]
+      },
+      "conflict_preserved_rate": 1.0,
+      "exact_match_mean": 0.3479,
+      "judge_model": "gpt-4.1-mini",
+      "mcnemar_vs_top_baseline": null,
+      "median_latency_ms": 6856.229,
+      "model": "gpt-5.4-nano",
+      "n_total": 1986,
+      "overall": {
+        "accuracy": 0.5735,
+        "correct": 1139,
+        "n": 1986,
+        "wilson_ci_95": [
+          0.5516,
+          0.5951
+        ]
+      },
+      "standard_cat1_4": {
+        "accuracy": 0.5799,
+        "correct": 893,
+        "n": 1540,
+        "wilson_ci_95": [
+          0.555,
+          0.6043
+        ]
+      },
+      "tenant_leak_rate": 0.0,
+      "token_f1_mean": 0.3028,
+      "total_tokens": 41219093,
+      "total_usd": 4.204005
+    },
+    "temmo_claimdb_clean": {
+      "by_category": {
+        "adversarial": {
+          "accuracy": 0.6435,
+          "correct": 287,
+          "n": 446,
+          "wilson_ci_95": [
+            0.598,
+            0.6866
+          ]
+        },
+        "multi_hop": {
+          "accuracy": 0.305,
+          "correct": 86,
+          "n": 282,
+          "wilson_ci_95": [
+            0.2541,
+            0.361
+          ]
+        },
+        "open_domain": {
+          "accuracy": 0.4167,
+          "correct": 40,
+          "n": 96,
+          "wilson_ci_95": [
+            0.3231,
+            0.5166
+          ]
+        },
+        "single_hop": {
+          "accuracy": 0.8014,
+          "correct": 674,
+          "n": 841,
+          "wilson_ci_95": [
+            0.7731,
+            0.827
+          ]
+        },
+        "temporal": {
+          "accuracy": 0.7321,
+          "correct": 235,
+          "n": 321,
+          "wilson_ci_95": [
+            0.6811,
+            0.7776
+          ]
+        }
+      },
+      "cat5_adversarial": {
+        "accuracy": 0.6435,
+        "correct": 287,
+        "n": 446,
+        "wilson_ci_95": [
+          0.598,
+          0.6866
+        ]
+      },
+      "conflict_preserved_rate": 1.0,
+      "exact_match_mean": 0.4295,
+      "judge_model": "gpt-4.1-mini",
+      "mcnemar_vs_top_baseline": {
+        "b": 406,
+        "baseline_arm": "raw_long_context",
+        "c": 223,
+        "chi2": 52.6614,
+        "n_paired": 1986,
+        "p_value": 0.0
+      },
+      "median_latency_ms": 6534.686,
+      "model": "gpt-5.4-nano",
+      "n_total": 1986,
+      "overall": {
+        "accuracy": 0.6657,
+        "correct": 1322,
+        "n": 1986,
+        "wilson_ci_95": [
+          0.6446,
+          0.6861
+        ]
+      },
+      "standard_cat1_4": {
+        "accuracy": 0.6721,
+        "correct": 1035,
+        "n": 1540,
+        "wilson_ci_95": [
+          0.6482,
+          0.6951
+        ]
+      },
+      "tenant_leak_rate": 0.0,
+      "token_f1_mean": 0.3155,
+      "total_tokens": 21071288,
+      "total_usd": 2.283775
+    }
+  },
+  "baseline_arm": "raw_long_context",
+  "dataset_sha256": "79fa87e90f04081343b8c8debecb80a9a6842b76a7aa537dc9fdf651ea698ff4",
+  "predictions_jsonl_sha256": "d540242821d50e21ad65d46bc811bf25b6f8040856a40da097f0efacae918107",
+  "source_receipts": [
+    {
+      "arm": "temmo_claimdb_clean",
+      "filename": "locomo1986-checkpoint.jsonl",
+      "role": "override",
+      "rows_loaded": 1986,
+      "sha256": "f1990e0cbb178f4b61dd0c4d2ec0ede0a835ef7a635a17e43e02c1ed497ff5c8"
+    },
+    {
+      "arm": "raw_long_context",
+      "filename": "locomo1986-checkpoint.jsonl",
+      "role": "override",
+      "rows_loaded": 1986,
+      "sha256": "e15ee7c297a6ba7884b43d45cba9d64a696a1e0726421f420dfa268a6bd47aa9"
+    }
+  ],
+  "strict_abstention_judge_guard": {
+    "enabled": true,
+    "factual_abstention_false_positives": 0
+  },
+  "suite": "locomo",
+  "total_rows": 3972
+}

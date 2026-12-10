@@ -1,0 +1,109 @@
+{
+  "arms": {
+    "temmo_claimdb_clean": {
+      "by_category": {
+        "adversarial": {
+          "accuracy": 0.7872,
+          "correct": 37,
+          "n": 47,
+          "wilson_ci_95": [
+            0.651,
+            0.8801
+          ]
+        },
+        "multi_hop": {
+          "accuracy": 0.4688,
+          "correct": 15,
+          "n": 32,
+          "wilson_ci_95": [
+            0.3087,
+            0.6355
+          ]
+        },
+        "open_domain": {
+          "accuracy": 0.7692,
+          "correct": 10,
+          "n": 13,
+          "wilson_ci_95": [
+            0.4974,
+            0.9182
+          ]
+        },
+        "single_hop": {
+          "accuracy": 0.9,
+          "correct": 63,
+          "n": 70,
+          "wilson_ci_95": [
+            0.8077,
+            0.9507
+          ]
+        },
+        "temporal": {
+          "accuracy": 0.9474,
+          "correct": 36,
+          "n": 38,
+          "wilson_ci_95": [
+            0.8271,
+            0.9854
+          ]
+        }
+      },
+      "cat5_adversarial": {
+        "accuracy": 0.7872,
+        "correct": 37,
+        "n": 47,
+        "wilson_ci_95": [
+          0.651,
+          0.8801
+        ]
+      },
+      "conflict_preserved_rate": 1.0,
+      "exact_match_mean": 0.43,
+      "judge_model": "gpt-4.1-mini",
+      "mcnemar_vs_top_baseline": null,
+      "median_latency_ms": 7133.799,
+      "model": "gpt-5",
+      "n_total": 200,
+      "overall": {
+        "accuracy": 0.805,
+        "correct": 161,
+        "n": 200,
+        "wilson_ci_95": [
+          0.7446,
+          0.8539
+        ]
+      },
+      "standard_cat1_4": {
+        "accuracy": 0.8105,
+        "correct": 124,
+        "n": 153,
+        "wilson_ci_95": [
+          0.741,
+          0.8647
+        ]
+      },
+      "tenant_leak_rate": 0.0,
+      "token_f1_mean": 0.4447,
+      "total_tokens": 2785863,
+      "total_usd": 0.830253
+    }
+  },
+  "baseline_arm": "temmo_claimdb_clean",
+  "dataset_sha256": "79fa87e90f04081343b8c8debecb80a9a6842b76a7aa537dc9fdf651ea698ff4",
+  "predictions_jsonl_sha256": "792a2dd5352212712a4a69e5e4ffab7f04b1b1a9bc26205dcc7b0d0e28a7889e",
+  "source_receipts": [
+    {
+      "arm": null,
+      "filename": "locomo200-gpt5-checkpoint.jsonl",
+      "role": "checkpoint",
+      "rows_loaded": 200,
+      "sha256": "308a9e0937a7b7f6687d857ad9f6f2d14ca6aa8fdc191d40532878a155ea7ecc"
+    }
+  ],
+  "strict_abstention_judge_guard": {
+    "enabled": true,
+    "factual_abstention_false_positives": 0
+  },
+  "suite": "locomo",
+  "total_rows": 200
+}

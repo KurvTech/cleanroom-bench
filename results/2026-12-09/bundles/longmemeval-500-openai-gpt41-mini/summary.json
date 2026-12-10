@@ -1,0 +1,127 @@
+{
+  "arms": {
+    "temmo_claimdb_clean": {
+      "by_category": {
+        "abstention": {
+          "accuracy": 0.8,
+          "correct": 24,
+          "n": 30,
+          "wilson_ci_95": [
+            0.6269,
+            0.9049
+          ]
+        },
+        "knowledge-update": {
+          "accuracy": 0.7917,
+          "correct": 57,
+          "n": 72,
+          "wilson_ci_95": [
+            0.6843,
+            0.8695
+          ]
+        },
+        "multi-session": {
+          "accuracy": 0.5785,
+          "correct": 70,
+          "n": 121,
+          "wilson_ci_95": [
+            0.4894,
+            0.6628
+          ]
+        },
+        "single-session-assistant": {
+          "accuracy": 0.5893,
+          "correct": 33,
+          "n": 56,
+          "wilson_ci_95": [
+            0.4588,
+            0.7083
+          ]
+        },
+        "single-session-preference": {
+          "accuracy": 0.5333,
+          "correct": 16,
+          "n": 30,
+          "wilson_ci_95": [
+            0.3614,
+            0.6977
+          ]
+        },
+        "single-session-user": {
+          "accuracy": 0.9219,
+          "correct": 59,
+          "n": 64,
+          "wilson_ci_95": [
+            0.8298,
+            0.9662
+          ]
+        },
+        "temporal-reasoning": {
+          "accuracy": 0.7165,
+          "correct": 91,
+          "n": 127,
+          "wilson_ci_95": [
+            0.6327,
+            0.7877
+          ]
+        }
+      },
+      "cat5_adversarial": {
+        "accuracy": 0.0,
+        "correct": 0,
+        "n": 0,
+        "wilson_ci_95": [
+          0.0,
+          0.0
+        ]
+      },
+      "conflict_preserved_rate": 1.0,
+      "exact_match_mean": 0.0,
+      "judge_model": "gpt-4.1-mini",
+      "mcnemar_vs_top_baseline": null,
+      "median_latency_ms": 4659.414,
+      "model": "gpt-4.1-mini",
+      "n_total": 500,
+      "overall": {
+        "accuracy": 0.7,
+        "correct": 350,
+        "n": 500,
+        "wilson_ci_95": [
+          0.6584,
+          0.7385
+        ]
+      },
+      "standard_cat1_4": {
+        "accuracy": 0.7,
+        "correct": 350,
+        "n": 500,
+        "wilson_ci_95": [
+          0.6584,
+          0.7385
+        ]
+      },
+      "tenant_leak_rate": 0.0,
+      "token_f1_mean": 0.0,
+      "total_tokens": 8297006,
+      "total_usd": 3.461612
+    }
+  },
+  "baseline_arm": "temmo_claimdb_clean",
+  "dataset_sha256": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+  "predictions_jsonl_sha256": "cdfd0302877976036bba301e3697bd8acb715f2fdb0854955905276287815fb0",
+  "source_receipts": [
+    {
+      "arm": null,
+      "filename": "longmemeval-500-openai-gpt41-mini-norm.jsonl",
+      "role": "checkpoint",
+      "rows_loaded": 500,
+      "sha256": "9e5023676241358e97d02b878390ab02a987f07421ee2fb60dac1691da76e1f6"
+    }
+  ],
+  "strict_abstention_judge_guard": {
+    "enabled": true,
+    "factual_abstention_false_positives": 0
+  },
+  "suite": "longmemeval",
+  "total_rows": 500
+}

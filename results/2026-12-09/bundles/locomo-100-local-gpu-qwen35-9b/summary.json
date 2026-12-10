@@ -1,0 +1,100 @@
+{
+  "arms": {
+    "temmo_claimdb_clean": {
+      "by_category": {
+        "multi_hop": {
+          "accuracy": 0.4688,
+          "correct": 15,
+          "n": 32,
+          "wilson_ci_95": [
+            0.3087,
+            0.6355
+          ]
+        },
+        "open_domain": {
+          "accuracy": 0.8462,
+          "correct": 11,
+          "n": 13,
+          "wilson_ci_95": [
+            0.5777,
+            0.9567
+          ]
+        },
+        "single_hop": {
+          "accuracy": 0.8889,
+          "correct": 16,
+          "n": 18,
+          "wilson_ci_95": [
+            0.672,
+            0.969
+          ]
+        },
+        "temporal": {
+          "accuracy": 0.8649,
+          "correct": 32,
+          "n": 37,
+          "wilson_ci_95": [
+            0.7202,
+            0.9409
+          ]
+        }
+      },
+      "cat5_adversarial": {
+        "accuracy": 0.0,
+        "correct": 0,
+        "n": 0,
+        "wilson_ci_95": [
+          0.0,
+          0.0
+        ]
+      },
+      "conflict_preserved_rate": 1.0,
+      "exact_match_mean": 0.25,
+      "judge_model": "gpt-4.1-mini",
+      "mcnemar_vs_top_baseline": null,
+      "median_latency_ms": 4738.837,
+      "model": "Qwen3.5-9B",
+      "n_total": 100,
+      "overall": {
+        "accuracy": 0.74,
+        "correct": 74,
+        "n": 100,
+        "wilson_ci_95": [
+          0.6463,
+          0.816
+        ]
+      },
+      "standard_cat1_4": {
+        "accuracy": 0.74,
+        "correct": 74,
+        "n": 100,
+        "wilson_ci_95": [
+          0.6463,
+          0.816
+        ]
+      },
+      "tenant_leak_rate": 0.0,
+      "token_f1_mean": 0.2108,
+      "total_tokens": 1517328,
+      "total_usd": 0.005449
+    }
+  },
+  "baseline_arm": "temmo_claimdb_clean",
+  "dataset_sha256": "79fa87e90f04081343b8c8debecb80a9a6842b76a7aa537dc9fdf651ea698ff4",
+  "predictions_jsonl_sha256": "8a9fb37f0a614fdde9633e95a5bba4c11aa45cc77e393b6eb68089fde49f4f28",
+  "source_receipts": [
+    {
+      "arm": null,
+      "filename": "gpu-d1-locomo100-checkpoint.jsonl",
+      "role": "checkpoint",
+      "rows_loaded": 100,
+      "sha256": "e181deada8d32469052ebe3997c518ef6933ef8079e5007b3005516ccb688031"
+    }
+  ],
+  "strict_abstention_judge_guard": {
+    "enabled": true,
+    "factual_abstention_false_positives": 0
+  },
+  "suite": "locomo",
+  "total_rows": 100
+}

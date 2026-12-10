@@ -1,0 +1,82 @@
+{
+  "arms": {
+    "temmo_claimdb_clean": {
+      "by_category": {
+        "multi-session": {
+          "accuracy": 0.48,
+          "correct": 12,
+          "n": 25,
+          "wilson_ci_95": [
+            0.3003,
+            0.665
+          ]
+        },
+        "single-session-user": {
+          "accuracy": 0.9286,
+          "correct": 65,
+          "n": 70,
+          "wilson_ci_95": [
+            0.8434,
+            0.9691
+          ]
+        }
+      },
+      "cat5_adversarial": {
+        "accuracy": 0.0,
+        "correct": 0,
+        "n": 0,
+        "wilson_ci_95": [
+          0.0,
+          0.0
+        ]
+      },
+      "conflict_preserved_rate": 1.0,
+      "exact_match_mean": 0.6632,
+      "judge_model": "gpt-4.1-mini",
+      "mcnemar_vs_top_baseline": null,
+      "median_latency_ms": 5890.425,
+      "model": "claude-haiku-4-5",
+      "n_total": 95,
+      "overall": {
+        "accuracy": 0.8105,
+        "correct": 77,
+        "n": 95,
+        "wilson_ci_95": [
+          0.7203,
+          0.8767
+        ]
+      },
+      "standard_cat1_4": {
+        "accuracy": 0.8105,
+        "correct": 77,
+        "n": 95,
+        "wilson_ci_95": [
+          0.7203,
+          0.8767
+        ]
+      },
+      "tenant_leak_rate": 0.0,
+      "token_f1_mean": 0.2802,
+      "total_tokens": 8623270,
+      "total_usd": 13.794452
+    }
+  },
+  "baseline_arm": "temmo_claimdb_clean",
+  "dataset_sha256": "unspecified",
+  "predictions_jsonl_sha256": "fff473f2848182d26ee695dbd147d996bc70e674636938802db10f0ab54f5e3c",
+  "source_receipts": [
+    {
+      "arm": null,
+      "filename": "lme100-claude-checkpoint.jsonl",
+      "role": "checkpoint",
+      "rows_loaded": 95,
+      "sha256": "4032cf990507918853e0beb52f26e1a6fd6be5f624f16330e8b28a4d17077e35"
+    }
+  ],
+  "strict_abstention_judge_guard": {
+    "enabled": true,
+    "factual_abstention_false_positives": 0
+  },
+  "suite": "longmemeval",
+  "total_rows": 95
+}

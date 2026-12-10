@@ -1,0 +1,185 @@
+{
+  "arms": {
+    "official_mem0_oss": {
+      "by_category": {
+        "multi_hop": {
+          "accuracy": 0.4375,
+          "correct": 14,
+          "n": 32,
+          "wilson_ci_95": [
+            0.2817,
+            0.6067
+          ]
+        },
+        "open_domain": {
+          "accuracy": 0.5385,
+          "correct": 7,
+          "n": 13,
+          "wilson_ci_95": [
+            0.2914,
+            0.7679
+          ]
+        },
+        "single_hop": {
+          "accuracy": 0.9444,
+          "correct": 17,
+          "n": 18,
+          "wilson_ci_95": [
+            0.7424,
+            0.9901
+          ]
+        },
+        "temporal": {
+          "accuracy": 0.4054,
+          "correct": 15,
+          "n": 37,
+          "wilson_ci_95": [
+            0.2635,
+            0.5651
+          ]
+        }
+      },
+      "cat5_adversarial": {
+        "accuracy": 0.0,
+        "correct": 0,
+        "n": 0,
+        "wilson_ci_95": [
+          0.0,
+          0.0
+        ]
+      },
+      "conflict_preserved_rate": 1.0,
+      "exact_match_mean": 0.15,
+      "judge_model": "gpt-4.1-mini",
+      "mcnemar_vs_top_baseline": null,
+      "median_latency_ms": 4383.887,
+      "model": "gpt-4.1-mini",
+      "n_total": 100,
+      "overall": {
+        "accuracy": 0.53,
+        "correct": 53,
+        "n": 100,
+        "wilson_ci_95": [
+          0.4329,
+          0.6249
+        ]
+      },
+      "standard_cat1_4": {
+        "accuracy": 0.53,
+        "correct": 53,
+        "n": 100,
+        "wilson_ci_95": [
+          0.4329,
+          0.6249
+        ]
+      },
+      "tenant_leak_rate": 0.0,
+      "token_f1_mean": 0.1493,
+      "total_tokens": 107728,
+      "total_usd": 0.046529
+    },
+    "temmo_claimdb_clean": {
+      "by_category": {
+        "multi_hop": {
+          "accuracy": 0.6562,
+          "correct": 21,
+          "n": 32,
+          "wilson_ci_95": [
+            0.4831,
+            0.7959
+          ]
+        },
+        "open_domain": {
+          "accuracy": 0.7692,
+          "correct": 10,
+          "n": 13,
+          "wilson_ci_95": [
+            0.4974,
+            0.9182
+          ]
+        },
+        "single_hop": {
+          "accuracy": 0.8889,
+          "correct": 16,
+          "n": 18,
+          "wilson_ci_95": [
+            0.672,
+            0.969
+          ]
+        },
+        "temporal": {
+          "accuracy": 0.9189,
+          "correct": 34,
+          "n": 37,
+          "wilson_ci_95": [
+            0.787,
+            0.972
+          ]
+        }
+      },
+      "cat5_adversarial": {
+        "accuracy": 0.0,
+        "correct": 0,
+        "n": 0,
+        "wilson_ci_95": [
+          0.0,
+          0.0
+        ]
+      },
+      "conflict_preserved_rate": 1.0,
+      "exact_match_mean": 0.36,
+      "judge_model": "gpt-4.1-mini",
+      "mcnemar_vs_top_baseline": {
+        "b": 34,
+        "baseline_arm": "official_mem0_oss",
+        "c": 6,
+        "chi2": 18.225,
+        "n_paired": 100,
+        "p_value": 2e-05
+      },
+      "median_latency_ms": 4855.225,
+      "model": "gpt-4.1-mini",
+      "n_total": 100,
+      "overall": {
+        "accuracy": 0.81,
+        "correct": 81,
+        "n": 100,
+        "wilson_ci_95": [
+          0.7222,
+          0.8749
+        ]
+      },
+      "standard_cat1_4": {
+        "accuracy": 0.81,
+        "correct": 81,
+        "n": 100,
+        "wilson_ci_95": [
+          0.7222,
+          0.8749
+        ]
+      },
+      "tenant_leak_rate": 0.0,
+      "token_f1_mean": 0.2514,
+      "total_tokens": 1360129,
+      "total_usd": 0.564502
+    }
+  },
+  "baseline_arm": "official_mem0_oss",
+  "dataset_sha256": "79fa87e90f04081343b8c8debecb80a9a6842b76a7aa537dc9fdf651ea698ff4",
+  "predictions_jsonl_sha256": "becfb6e007f947d8846fc3040ffe22f297a10dc259e02c9ac66c40ec71e00130",
+  "source_receipts": [
+    {
+      "arm": null,
+      "filename": "mem0-vs-claimdb-locomo100-checkpoint.jsonl",
+      "role": "checkpoint",
+      "rows_loaded": 200,
+      "sha256": "a0c68fd6046d65f04b25ac3c11f1a4847570b701cc51a5f6464f282d56d513a2"
+    }
+  ],
+  "strict_abstention_judge_guard": {
+    "enabled": true,
+    "factual_abstention_false_positives": 0
+  },
+  "suite": "locomo",
+  "total_rows": 200
+}
