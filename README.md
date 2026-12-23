@@ -90,6 +90,7 @@ All receipts, SHA-256 digests, software versions, and discordant McNemar counts 
 
 ### Additional verified receipts (in `manifest.json`)
 
+- **How to read the leak counts below.** In these runs every other system kept all ten tenants in one shared space, while ClaimDB filtered by tenant, so the others were set up to leak. In our own re-run on 19 December 2026, where each system got its own tenant key, five of the six other systems we ran leaked `0/30`, the same as ClaimDB.
 - **Official `Hindsight v1.3.0` (MIT) matched clean-room runs (`a368440b` / `c99b1e30`, `d36b89e3`):**
   - Axis 1 `LoCoMo10 conv-26` (`100-Q`, `gpt-4.1-mini`, `a368440b` / `c99b1e30`): ClaimDB `84.0%` Strict / `93.0%` Comp (`97.3%` temporal strict, `2.6s` p50) vs `Hindsight v1.3.0` `69.0%` Strict / `86.0%` Comp (`78.4%` temporal strict, `5.0s` p50), McNemar `p = 0.0056`.
   - Axis 2 `Kurv-Epistemic-Rot-Bench v2` (`120-Q`, `gpt-4.1-mini`, `d36b89e3`): ClaimDB `90.83%` Judge / `85.00%` Strict, `0/30` cross-tenant leaks, `0/30` write poisoning vs `Hindsight v1.3.0` `71.67%` Judge / `47.50%` Strict, `25/30` (`83.3%`) cross-tenant leaks, `14/30` (`46.7%`) write poisoning, McNemar `p = 0.000794`.
