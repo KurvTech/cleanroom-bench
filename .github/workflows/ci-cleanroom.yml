@@ -1,0 +1,32 @@
+name: Clean-Room Verification CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-cleanroom:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Python version
+        run: python3 --version
+
+      - name: Run unit tests (exact McNemar, clustered permutation, SQuAD metrics, nullable governance)
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Verify all 18 bundled receipts and schemas offline
+        run: python3 scripts/verify_all_bundles.py
+
+      - name: Verify public release hygiene
+        run: python3 scripts/verify_public_clean.py
+
+      - name: Verify dual-judge regrader offline smoke mode
+        run: python3 scripts/dual_regrade_comparable.py --smoke

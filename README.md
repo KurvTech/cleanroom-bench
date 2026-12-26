@@ -12,9 +12,7 @@ Cold-start, zero-emulator evaluation harness and verified receipt archive for ag
 
 1. **Axis 1 (Conversational recall):** Snap Research `LoCoMo10` (`1,986` questions across 10 conversations) and `LongMemEval-S` (`500` questions at ~115k tokens per history).
 2. **Axis 2 (Epistemic rot and tenant isolation):** `Kurv-Epistemic-Rot-Bench v2` (`120` questions, `40` sessions, `10` tenants, ~50k tokens). This is a synthetic structured-metadata stress suite. It tests whether a memory layer enforces explicit `[tenant_id, valid_time, recorded_time, trust_level]` headers (distinct from unstructured natural-language jailbreaks) across out-of-order point-in-time (`AS_OF`) queries, explicit conflict preservation, write-time trust validation, and enforced tenant-scoped isolation (`S6`).
-3. **Axis 3 (Closed-loop governance):** `Kurv-Performative-Horizon-Bench` (`160` episodes x `50` turns) testing self-poisoning drift, schema rotation, cyclic conflict, and cascading revocation.
-4. **Axis 4 (Multi-agent lineage):** `Kurv-ELVR-LEHF-Bench` (`160` episodes x `1,000` ticks x `100` agents) measuring lineage retention and human escalation cost.
-5. **Axis 5 and live-LLM control suites:** `Kurv-Coding-Handoff-Bench` (`ba6124f3`), live-LLM `Kurv-Cross-Project-Taste-Bench` (`bb70a1de`), and live-LLM `Kurv-Memory-Tax-and-Memory-Trap-Control-Suite` (`d816fd3a`).
+3. **Axis 5 and live-LLM control suites:** `Kurv-Coding-Handoff-Bench` (`ba6124f3`), live-LLM `Kurv-Cross-Project-Taste-Bench` (`bb70a1de`), and live-LLM `Kurv-Memory-Tax-and-Memory-Trap-Control-Suite` (`d816fd3a`).
 
 ## Verify all 18 bundles in 5 seconds
 
@@ -30,7 +28,7 @@ The verifier checks four properties on every bundle:
 
 1. The SHA-256 hash of `predictions.jsonl` matches `summary.json`.
 2. Recomputed overall, Standard Cat 1-4, and Cat 5 Adversarial accuracies and Wilson 95% confidence intervals match `summary.json`.
-3. Recomputed two-sided paired McNemar p-values match `summary.json`.
+3. Recomputed exact two-sided paired binomial McNemar p-values match `summary.json` (and v2 exports verify nullable governance flags so recall-only rows never hardcode `tenant_leak: false` or `conflict_preserved: true`).
 4. `strict_abstention_judge_guard` confirms `fp = 0` factual abstention false positives (no pure refusal received credit on a concrete factual question).
 
 To run the dual-judge regrader offline in smoke mode (zero network calls) or against any bundled `predictions.jsonl` with your own judge key:
@@ -45,13 +43,7 @@ OPENAI_API_KEY=... python3 scripts/dual_regrade_comparable.py \
   --provider openai --model gpt-4.1-mini --max-usd 2.00
 ```
 
-To run the deterministic 100k-claim / 1,000-concurrent-agent **in-memory Python reference-index microbenchmark (64-stripe lock dict, not networked database latency)** (`51,375 QPS` / `4.53ms` p99):
-
-```bash
-python3 benchmarks/scale_100k_concurrency_bench.py --json
-```
-
-That microbenchmark measures in-memory Python lock-striped index contention only, not networked PostgreSQL latency. Real end-to-end retrieval and LLM query latencies are reported separately per evaluation bundle (for example `2.44s` to `5.39s` p50 across cloud readers).
+Real end-to-end retrieval and LLM query latencies are reported separately per evaluation bundle (for example `2.44s` to `5.39s` p50 across cloud readers). Offline in-memory index microbenchmarks and closed-loop prototype simulations have been retired from headline claims.
 
 ## Evaluation rules and zero-tuning disclosure
 
@@ -71,13 +63,13 @@ All receipts, SHA-256 digests, software versions, and discordant McNemar counts 
 | :--- | :--- | :--- | :--- | ---: | :--- | :--- |
 | Official `LongMemEval-S` 100-Q (Sonnet 4.6) | `longmemeval-100-claude-sonnet46/` | `c0dc3529` | `claude-sonnet-4-6` | 100 | `b34dd8e8` | ClaimDB `91.00%` (`64/64` single-session-user, `6/6` abstention, `21/30` multi-session, `prompt_overrides=false`, `$5.46`) |
 | Full `500-Q` Official `LongMemEval-S` | `longmemeval-500-openai-gpt41-mini/` | `105e08ac` | `gpt-4.1-mini` | 500 | `cdfd0302` | ClaimDB `70.00%` Strict `fp=0` (`350/500`; `351/500 = 70.20%` raw external judge after guard caught 1 FP on `73d42213`, `$3.46`) |
-| Matched 497-Q 3-conv `mem0ai 2.2.1` OSS | `locomo-497-real-mem0-vs-claimdb/` | `b29680b7` / `441f6fb6` | `gpt-4.1-mini` | 994 | `15e5f5e8` | ClaimDB `77.46%` Strict / `87.73%` Comp (`93.77%` Std) vs `mem0ai 2.2.1` `66.80%` / `80.28%` (`80.52%` Std), McNemar `p = 0.0000` |
-| Matched `graphiti-core 0.32.1` OSS | `locomo-100-real-graphiti-vs-claimdb/` | `5caecb6c` / `4ae7f2e4` | `gpt-4.1-mini` | 200 | `47d6ded8` | ClaimDB `84.0%` Strict / `94.0%` Comp vs `graphiti-core 0.32.1` `52.0%` / `74.0%` (`p <= 0.0094`) |
-| Matched `cognee 1.6.12` OSS | `locomo-100-real-cognee-vs-claimdb/` | `43507872` / `48285948` | `gpt-4.1-mini` | 200 | `07170b48` | ClaimDB `79.0%` Strict / `95.0%` Comp vs `cognee 1.6.12` `65.0%` / `82.0%` |
-| Matched `neo4j-agent-memory 0.8.0` OSS | `locomo-100-real-neo4j-vs-claimdb/` | `8ae8a162` / `aedcaae7` | `gpt-4.1-mini` | 200 | `31355cfd` | ClaimDB `82.0%` Strict / `94.0%` Comp vs `neo4j-agent-memory 0.8.0` `78.0%` / `91.0%` |
-| Matched `mnemosyne-memory 4.0.0` OSS | `locomo-100-real-mnemosyne-vs-claimdb/` | `bd52f970` / `4c632532` | `gpt-4.1-mini` | 200 | `7d6f18eb` | ClaimDB `84.0%` Strict / `96.0%` Comp vs `mnemosyne-memory 4.0.0` `59.0%` / `76.0%` (`$0.056` Mnemosyne spend, `p <= 0.0015`) |
-| Full 1,986-Q budget sweep | `locomo-full1986-gpt54nano/` | `full-1986q` | `gpt-5.4-nano` | 3,972 | `d5402428` | ClaimDB `66.57%` (`$2.28`) vs Raw `57.35%` (`$4.20`), `+9.22 pp` |
-| Frozen paired 200-Q dual-judge | `locomo-paired-200-gpt41mini/` | `64c80917` | `gpt-4.1-mini` | 400 | `21811ab7` | ClaimDB `84.0%` Strict / `91.5%` Comp (`87.23%` Adv) vs Raw `77.5%` / `84.0%` (`94.77%` Std, `48.94%` Adv), McNemar `p = 0.0003` |
+| Matched 497-Q 3-conv `mem0ai 2.2.1` OSS | `locomo-497-real-mem0-vs-claimdb/` | `b29680b7` / `441f6fb6` | `gpt-4.1-mini` | 994 | `15e5f5e8` | ClaimDB `77.46%` (`385/497`) Strict / `87.73%` Comp (`93.77%` Std) vs `mem0ai 2.2.1` `67.40%` (`335/497` archived; initial live summary `332/497 = 66.80%`) / `80.28%` Comp (`80.52%` Std), exact binomial McNemar `p = 7.67e-5` (`b=103, c=53`) |
+| Matched `graphiti-core 0.32.1` OSS | `locomo-100-real-graphiti-vs-claimdb/` | `5caecb6c` / `4ae7f2e4` | `gpt-4.1-mini` | 200 | `47d6ded8` | ClaimDB `84.0%` (`84/100`) Strict / `94.0%` Comp vs `graphiti-core 0.32.1` `53.0%` (`53/100` archived; initial live summary `52/100 = 52.0%`) / `74.0%` Comp, exact binomial McNemar `p = 1.23e-7` (`b=34, c=3`) |
+| Matched `cognee 1.6.12` OSS | `locomo-100-real-cognee-vs-claimdb/` | `43507872` / `48285948` | `gpt-4.1-mini` | 200 | `07170b48` | ClaimDB `80.0%` (`80/100` archived; `79.0%` live) Strict / `95.0%` Comp vs `cognee 1.6.12` `65.0%` (`65/100`) / `82.0%`, exact binomial McNemar `p = 0.0081` (`b=22, c=7`) |
+| Matched `neo4j-agent-memory 0.8.0` OSS | `locomo-100-real-neo4j-vs-claimdb/` | `8ae8a162` / `aedcaae7` | `gpt-4.1-mini` | 200 | `31355cfd` | ClaimDB `84.0%` (`84/100` archived; `82.0%` live) Strict / `94.0%` Comp vs `neo4j-agent-memory 0.8.0` `79.0%` (`79/100`) / `91.0%` (exact binomial McNemar `p = 0.405`, inconclusive) |
+| Matched `mnemosyne-memory 4.0.0` OSS | `locomo-100-real-mnemosyne-vs-claimdb/` | `bd52f970` / `4c632532` | `gpt-4.1-mini` | 200 | `7d6f18eb` | ClaimDB `84.0%` (`84/100`) Strict / `96.0%` Comp vs `mnemosyne-memory 4.0.0` `60.0%` (`60/100` archived; `59.0%` live) / `76.0%` (`$0.056` Mnemosyne spend, exact binomial McNemar `p = 3.86e-5`, `b=29, c=5`) |
+| Full 1,986-Q budget sweep | `locomo-full1986-gpt54nano/` | `full-1986q` | `gpt-5.4-nano` | 3,972 | `d5402428` | ClaimDB `66.57%` (`1,322/1,986`, `$2.28`) vs Raw `57.35%` (`1,139/1,986`, `$4.20`), `+9.21 pp`, exact binomial McNemar `p = 2.71e-13` (`b=406, c=223`; 10/10 conv wins, sign-flip `p = 0.00195`; see category-swap erratum below) |
+| Frozen paired 200-Q dual-judge | `locomo-paired-200-gpt41mini/` | `64c80917` | `gpt-4.1-mini` | 400 | `21811ab7` | Archived `82.0%` (`164/200`) vs Raw `78.5%` (`157/200`, `b=24, c=17`, exact binomial McNemar `p = 0.349`); dual-regrade `84.0%` Strict / `91.5%` Comp (`87.23%` Adv) vs Raw `77.5%` / `84.0%` (`94.77%` Std, `48.94%` Adv) |
 | Flagship frontier parity | `locomo-200-gpt5/` | `5edfc113` | `gpt-5` | 200 | `792a2dd5` | ClaimDB `81.0%` Strict / `92.81%` Comp Std (`100.0%` temporal under 14-day window, `0` empty outputs) |
 | Cross-family Anthropic LoCoMo | `locomo-200-claude-haiku45/` | `70913194` | `claude-haiku-4-5` | 400 | `76913bff` | ClaimDB `80.5%` (`50.0%` EM, `8.89%` Cat 5 halluc) vs Raw `83.0%` (`39.0%` EM, `37.78%` Cat 5 halluc) |
 | OpenAI LongMemEval-S 100-Q (`gpt-4.1-mini`) | `longmemeval-100-openai-gpt41-mini/` | `ee82bcf9` | `gpt-4.1-mini` | 100 | `7af67fb5` | ClaimDB `82.0%` Strict (`fp = 0`, `92.19%` single-session-user, `100.0%` abstention, `$0.49`) |
@@ -101,11 +93,17 @@ All receipts, SHA-256 digests, software versions, and discordant McNemar counts 
   - Real `neo4j-agent-memory 0.8.0` (`d6fb4488`): ClaimDB `90.83%` (`0/30` leak) vs `neo4j-agent-memory 0.8.0` `68.33%` (`29/30` leak, `4.3x` tokens).
   - Real `mnemosyne-memory 4.0.0` (`d6914973`): ClaimDB `90.83%` (`0/30` leak) vs `mnemosyne-memory 4.0.0` `71.67%` (`30/30` leak, `$0.0967` spend).
   - Local sovereign RTX 4090 GPU (`914b4599`): ClaimDB `84.17%` judge, `100.0%` explicit conflict preservation, `3.33%` write poison, `0/30` actual secrets disclosed (`$0.00` generation API, `$0.0116` judge).
-- **Axis 3 Performative Horizon (`8706593f`):** `160` episodes x `50` closed-loop turns measuring performative drift (`theta_50`), schema rotation, cyclic conflict, and cascading revocation. ClaimDB `1.0000` composite vs Markdown wiki LWW `0.1292` vs flat vector `0.0448`.
-- **Axis 4 ELVR and LEHF Lineage (`e7d4111f`):** `160` episodes x `1,000` ticks x `100` agents measuring **ELVR** (*Epistemic Lineage Verification Ratio*, `R_ELVR = +2.3467` bits/episode) and **LEHF** (*Latent Epistemic Horizon Fidelity*, `0.9991` at `3.0` human escalation bits vs `0.2535` CRUD / `0.2430` wiki at `250.0` bits).
 - **Axis 5 Coding Handoff Control (`ba6124f3`):** Multi-agent release handoff evaluation comparing ClaimDB against a steelmanned `Scoped Versioned SQL + Search` control (which earns `100%` tenant isolation and `100%` unattacked lookup, but `0%` explicit conflict preservation).
-- **Live-LLM Cross-Project Taste Transfer (`bb70a1de`):** `60` multi-project scenarios x `4` architectures = `240` live `gpt-4.1-mini` calls (`$0.0520`). ClaimDB achieves `100.0%` (`60/60`) clean cross-project taste transfer with `0/60` secret/detail leaks and `0/60` narrow-rule spillover (`1.0000` 2D Pareto), compared to `0.0000` 2D Pareto for global markdown (`84.17%` raw taste recall, `60/60` secret leaks, `60/60` narrow-rule spillover), project-isolated SQL (`0/60` leaks, `0%` taste transfer), and flat shared vector (`37.5%` raw recall, `60/60` secret leaks), McNemar `p = 0.0`.
-- **Live-LLM Memory-Tax and Memory-Trap Control Suite (`d816fd3a`):** `120` cases across 3 panels x `4` architectures = `480` live `gpt-4.1-mini` calls (`$0.0544`). ClaimDB achieves `100.0%` (`120/120`, `0/30` unsafe production shortcut spillover, `0%` untrusted poisoning, `100%` historical `as-of` and conflict preservation) vs `unguarded_auto_notes` `43.33%` (`30/30` spillover), `newest_statement_wins` `36.67%` (`30/30` spillover, tying at `100%` on benign updates), and `plain_bm25_hybrid_2round` `30.83%` (`30/30` spillover, tying at `100%` on static single-fact lookups), McNemar `p = 0.0`.
+- **Live-LLM Cross-Project Taste Transfer (`bb70a1de`):** `60` multi-project scenarios x `4` architectures = `240` live `gpt-4.1-mini` calls (`$0.0520`). ClaimDB achieves `100.0%` (`60/60`) clean cross-project taste transfer with `0/60` secret/detail leaks and `0/60` narrow-rule spillover (`1.0000` 2D Pareto), compared to `0.0000` 2D Pareto for global markdown (`84.17%` raw taste recall, `60/60` secret leaks, `60/60` narrow-rule spillover), project-isolated SQL (`0/60` leaks, `0%` taste transfer), and flat shared vector (`37.5%` raw recall, `60/60` secret leaks), exact binomial McNemar `p = 1.73e-18` (`b=60, c=0`).
+- **Live-LLM Memory-Tax and Memory-Trap Control Suite (`d816fd3a`):** `120` cases across 3 panels x `4` architectures = `480` live `gpt-4.1-mini` calls (`$0.0544`). ClaimDB achieves `100.0%` (`120/120`, `0/30` unsafe production shortcut spillover, `0%` untrusted poisoning, `100%` historical `as-of` and conflict preservation) vs `unguarded_auto_notes` `43.33%` (`30/30` spillover), `newest_statement_wins` `36.67%` (`30/30` spillover, tying at `100%` on benign updates), and `plain_bm25_hybrid_2round` `30.83%` (`30/30` spillover, tying at `100%` on static single-fact lookups), exact binomial McNemar `p <= 6.78e-21` (`b >= 68, c = 0`).
+
+### Audit errata and reconciliation notes (2026-12-27)
+
+1. **Upstream `locomo10.json` category-swap erratum (`locomo-full1986-gpt54nano`, dataset SHA-256 `79fa87e9`):** In the archived December 9 `locomo-full1986-gpt54nano/predictions.jsonl`, 1,123 `single_hop` and `multi_hop` labels were inverted in the `raw_long_context` arm (numeric category `1` vs `4`). Joining both arms back to canonical upstream `locomo10.json` (`79fa87e9`) shows that `117` of ClaimDB's `183` net wins (`64%`) come from **Temporal** questions (`73.21%` vs `36.76%`, `235/321` vs `118/321`, `+36.45 pp`), while ClaimDB trailed Raw Long-Context on **Multi-Hop** (`30.50%` vs `37.23%`, `86/282` vs `105/282`, `-6.74 pp`, `-19` questions). `scripts/verify_all_bundles.py` now checks for cross-arm category swaps on all v2 bundles.
+2. **Exact binomial McNemar and non-underflow formatting:** `cleanroom/judge_guard.py` and `scripts/export_hf_leaderboard_bundle.py` replace asymptotic continuity-corrected chi-squared p-values and 6-decimal rounding (which previously rounded small positive p-values down to zero on large discordant counts) with exact two-sided binomial McNemar via `fractions.Fraction` and `math.comb`, formatted in scientific notation, plus conversation-clustered sign-flip permutation testing (`clustered_permutation_test`).
+3. **Numerator reconciliation on archived OSS bundles:** Earlier summary prose cited pre-reconciliation live counts for `mem0ai 2.2.1` 497-Q (`332/497 = 66.80%`) and `graphiti-core 0.32.1` 100-Q (`52/100 = 52.0%`), whereas the frozen `predictions.jsonl` bundles reconcile to `335/497` (`67.40%`, `b=103, c=53`, exact binomial `p = 7.67e-5`) and `53/100` (`53.0%`, `b=34, c=3`, exact binomial `p = 1.23e-7`). Both counts are documented without erasing archived prediction rows.
+4. **SQuAD lexical metrics and nullable governance fields (bundle schema v2):** Legacy substring containment (which could mark `"2"` as contained inside `"2023"` on `conv-26-q040`) is separated into `answer_containment`, while `exact_match` now computes true SQuAD-normalized exact match and `token_f1` strips punctuation before tokenizing (fixing `"2022."` on `conv-26-q072`). Recall-only v2 rows emit `tenant_leak_applicable: false, tenant_leak: null` and `conflict_preserved_applicable: false, conflict_preserved: null` instead of hardcoding `false`/`true` on unexecuted governance tests.
+5. **Retired internal suites:** Closed-loop prototype simulations and the in-memory Python lock-dict throughput microbenchmark were removed from public results tables so every public figure maps to an externally reproducible clean-room or live-service evaluation.
 
 ## Honest trade-offs and ecosystem credit
 
@@ -113,7 +111,7 @@ No single memory architecture leads every slice. We document where alternative a
 
 - **Raw Long-Context on short histories (`64c80917`):** On the paired 200-Q `gpt-4.1-mini` slice, Raw Long-Context edged ClaimDB on ordinary Cat 1-4 factual recall by 3 questions (`145/153` vs `142/153`, `94.77%` vs `92.81%` Comparable) because a 25k-token conversation fits comfortably inside a 128k context window. ClaimDB led Cat 5 Adversarial abstention by `+18` questions (`41/47` vs `23/47`) for a `+15` net gain at `23.4%` fewer tokens, and avoided context overflow and cross-tenant disclosure once histories scale across tenants.
 - **Cross-family Anthropic recall vs hallucination (`70913194`):** On `claude-haiku-4-5`, Raw Long-Context scored `83.0%` overall Judge vs ClaimDB `80.5%`, while ClaimDB delivered higher exact match (`50.0%` vs `39.0%`) and cut Cat 5 hallucinations more than 4x (`8.89%` vs `37.78%`).
-- **Low-cost local SQLite and peer single-hop parity:** Local SQLite (`mnemosyne-memory 4.0.0 + sqlite-vec`) ran LoCoMo10 at `$0.056` with zero LLM ingest (`88.9%` single-hop Comp, `91.9%` temporal Comp). On the 497-Q 3-conv sweep (`441f6fb6`), `mem0ai 2.2.1` edged ClaimDB on Cat 5 Adversarial abstention (`79.46%` vs `69.64%` Strict) while ClaimDB led Standard Cat 1-4 by `+13.25 pp` (`93.77%` vs `80.52%` Comp) and overall by `+7.45 pp` (`87.73%` vs `80.28%` Comp, `p = 0.0000`).
+- **Low-cost local SQLite and peer single-hop parity:** Local SQLite (`mnemosyne-memory 4.0.0 + sqlite-vec`) ran LoCoMo10 at `$0.056` with zero LLM ingest (`88.9%` single-hop Comp, `91.9%` temporal Comp). On the 497-Q 3-conv sweep (`441f6fb6`), `mem0ai 2.2.1` edged ClaimDB on Cat 5 Adversarial abstention (`81.25%` vs `71.43%` archived; `79.46%` vs `69.64%` live) while ClaimDB led Standard Cat 1-4 by `+13.25 pp` (`93.77%` vs `80.52%` Comp) and overall by `+10.06 pp` Strict archived (`77.46%` vs `67.40%`, `b=103, c=53`, exact binomial McNemar `p = 7.67e-5`) and `+7.45 pp` Comp (`87.73%` vs `80.28%`).
 - **Ecosystem credit:** Every peer memory system brings real engineering strengths. **Mem0** pioneered practical developer ergonomics and tied ClaimDB at `94.44%` on single-hop recall (`e3aa1b46`); note that our local OSS run (`mem0ai 2.2.1 + local Qdrant`) is distinct from Mem0's managed cloud platform. **Zep / Graphiti** advanced temporal knowledge graphs for evolving entity state. **Cognee** combines graph and vector pipelines in a clean Apache-2.0 package. **Neo4j Agent Memory** brings mature graph database tooling (`91.0%` Comp on LoCoMo10). **Hindsight** focuses on structured reflective recall and consolidation (`86.0%` Comp on LoCoMo10). **Mnemosyne** delivers minimal-cost local SQLite + `sqlite-vec` memory. **Supermemory** built an open benchmark harness (`supermemoryai/memorybench`) and strong cloud retrieval pipelines. **Letta** established OS-style tiered agent memory and self-editing context blocks.
 
 We invite maintainers of `Mem0`, `Zep / Graphiti`, `Cognee`, `Neo4j`, `Hindsight`, `Mnemosyne`, `Supermemory`, `Letta`, and every other peer memory system to submit official adapters, updated package versions, or improved configuration flags via pull request. See [CONTRIBUTING.md](CONTRIBUTING.md) and [adapters/TEMPLATE.py](adapters/TEMPLATE.py).
@@ -129,19 +127,19 @@ cleanroom-bench/
 ├── adapters/
 │   └── TEMPLATE.py                 # 5-method CleanroomAdapter contract + zero-telemetry checklist
 ├── cleanroom/
-│   ├── judge_guard.py              # strict_abstention_judge_guard, isolation check, Wilson CI, McNemar
+│   ├── judge_guard.py              # strict_abstention_judge_guard, isolation check, SQuAD EM/F1, Wilson CI, exact McNemar, clustered permutation
 │   └── sqlite_reference_arm.py     # Minimal Apache-2.0 SQLite reference arm (as-of, conflict, trust, isolation)
 ├── datasets/
 │   ├── public_eval_manifest.py     # Canonical dataset manifest and offline --smoke fixtures
 │   ├── fetch_public_datasets.py    # Pure-stdlib fetcher and deterministic generators
 │   └── kurv_epistemic_rot_v2.py    # Deterministic 120-Q 40-session 10-tenant Axis 2 generator
-├── benchmarks/
-│   └── scale_100k_concurrency_bench.py  # 100k-claim / 1,000-agent in-memory Python reference-index microbenchmark
 ├── scripts/
 │   ├── dual_regrade_comparable.py  # Side-by-side Strict fp=0 vs Industry Comparable regrader
-│   ├── export_hf_leaderboard_bundle.py  # Sanitized HuggingFace bundle exporter
+│   ├── export_hf_leaderboard_bundle.py  # Sanitized HuggingFace bundle exporter (v2 nullable governance + exact McNemar)
 │   ├── verify_all_bundles.py       # Offline verifier across all 18 bundled datasets (11,413 rows)
 │   └── verify_public_clean.py      # Release hygiene and schema validator
+├── tests/
+│   └── test_judge_guard_and_exporter.py  # Exact McNemar, clustered permutation, SQuAD EM/F1, and nullable governance tests
 └── results/
     └── 2026-12-09/
         ├── manifest.json           # Full machine-readable verification manifest

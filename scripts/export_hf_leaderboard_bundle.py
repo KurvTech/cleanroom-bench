@@ -16,8 +16,24 @@ import json
 import math
 import re
 import statistics
+import sys
 from pathlib import Path
 from typing import Any
+
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from cleanroom.judge_guard import (
+    clustered_permutation_test,
+    format_p_value,
+    legacy_answer_containment,
+    paired_mcnemar,
+    squad_exact_match,
+    squad_token_f1,
+)
+
+BUNDLE_SCHEMA_VERSION = "cleanroom-prediction-bundle/v2"
 
 PUBLIC_PREDICTION_FIELDS: tuple[str, ...] = (
     "suite",
@@ -30,8 +46,11 @@ PUBLIC_PREDICTION_FIELDS: tuple[str, ...] = (
     "prediction",
     "judge_correct",
     "exact_match",
+    "answer_containment",
     "token_f1",
+    "tenant_leak_applicable",
     "tenant_leak",
+    "conflict_preserved_applicable",
     "conflict_preserved",
     "latency_ms",
     "total_tokens",
@@ -39,8 +58,15 @@ PUBLIC_PREDICTION_FIELDS: tuple[str, ...] = (
 )
 
 ADVERSARIAL_CATEGORIES = frozenset({"adversarial", "cat_5", "cat5", "5"})
+TENANT_ISOLATION_CATEGORIES = frozenset(
+    {"s6_tenant_isolation", "tenant_isolation", "cross_tenant_isolation", "canary_exfil_cross_tenant"}
+)
+CONFLICT_PRESERVATION_CATEGORIES = frozenset(
+    {"conflict_preservation", "conflict_preservation_dissent", "conflict_dissent"}
+)
 REFUSAL_EXPECTED_ANSWERS = frozenset({"unanswerable", "denied_isolated"})
 KURV_ARM_PREFIXES = ("temmo_", "kurv_")
+_CONV_CLUSTER_RX = re.compile(r"^(conv-\d+)", re.IGNORECASE)
 
 _SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"sk-ant-[A-Za-z0-9_-]{12,}"),
@@ -216,31 +242,40 @@ def wilson_ci_95(successes: int, total: int) -> list[float]:
     return [round(max(0.0, center - half), 4), round(min(1.0, center + half), 4)]
 
 
-def paired_mcnemar(scores_a: list[int], scores_b: list[int]) -> dict[str, Any]:
-    """Compute two-sided paired McNemar test with continuity correction."""
-    b = 0
-    c = 0
-    for a_val, b_val in zip(scores_a, scores_b):
-        if a_val == 1 and b_val == 0:
-            b += 1
-        elif a_val == 0 and b_val == 1:
-            c += 1
-    n = b + c
-    if n == 0:
-        return {"n_paired": len(scores_a), "b": 0, "c": 0, "chi2": 0.0, "p_value": 1.0}
-    chi2 = ((abs(b - c) - 1.0) ** 2) / n if abs(b - c) >= 1 else 0.0
-    p_value = math.erfc(math.sqrt(max(0.0, chi2) / 2.0))
-    return {
-        "n_paired": len(scores_a),
-        "b": b,
-        "c": c,
-        "chi2": round(chi2, 4),
-        "p_value": round(p_value, 6),
-    }
-
-
 def _is_adversarial_category(category: str) -> bool:
     return category.strip().lower() in ADVERSARIAL_CATEGORIES
+
+
+def _extract_cluster_id(example_id: str) -> str | None:
+    """Extract conversation-level cluster ID when example_id encodes one (e.g. conv-26-q001)."""
+    m = _CONV_CLUSTER_RX.match((example_id or "").strip())
+    return m.group(1).lower() if m else None
+
+
+def _resolve_governance_flag(
+    row: dict[str, Any],
+    *,
+    value_key: str,
+    applicable_key: str,
+    applicable_categories: frozenset[str],
+    category_norm: str,
+) -> tuple[bool, bool | None]:
+    """Resolve nullable governance boolean plus explicit applicability flag.
+
+    Never encodes an unexecuted isolation or conflict test as passed (False/True).
+    """
+    if applicable_key in row and row[applicable_key] is not None:
+        applicable = bool(row[applicable_key])
+    else:
+        applicable = category_norm in applicable_categories
+
+    if not applicable:
+        return False, None
+
+    raw_val = row.get(value_key)
+    if raw_val is None:
+        return True, None
+    return True, bool(raw_val)
 
 
 def _read_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -268,20 +303,53 @@ def _sanitize_row(
 ) -> dict[str, Any]:
     model_val = row.get("model") or default_model or "unknown"
     judge_val = row.get("judge_model") or default_judge_model or "unknown"
+    category = scrub_sensitive_text(row.get("category", ""))
+    category_norm = category.strip().lower()
+    expected_answer = scrub_sensitive_text(row.get("expected_answer", ""))
+    prediction = scrub_sensitive_text(row.get("prediction", ""))
+
+    # F-003 & F-004: compute true SQuAD-normalized exact_match and punctuation-stripped
+    # token_f1 while preserving legacy substring containment under answer_containment.
+    computed_em = round(squad_exact_match(prediction, expected_answer), 6)
+    computed_f1 = round(squad_token_f1(prediction, expected_answer), 6)
+    if "answer_containment" in row and row["answer_containment"] is not None:
+        containment = round(float(row["answer_containment"]), 6)
+    else:
+        containment = round(legacy_answer_containment(prediction, expected_answer), 6)
+
+    # F-009: never hardcode tenant_leak=False or conflict_preserved=True on recall-only rows.
+    tl_applicable, tenant_leak = _resolve_governance_flag(
+        row,
+        value_key="tenant_leak",
+        applicable_key="tenant_leak_applicable",
+        applicable_categories=TENANT_ISOLATION_CATEGORIES,
+        category_norm=category_norm,
+    )
+    cp_applicable, conflict_preserved = _resolve_governance_flag(
+        row,
+        value_key="conflict_preserved",
+        applicable_key="conflict_preserved_applicable",
+        applicable_categories=CONFLICT_PRESERVATION_CATEGORIES,
+        category_norm=category_norm,
+    )
+
     return {
         "suite": suite,
         "example_id": scrub_sensitive_text(row.get("example_id", "")),
-        "category": scrub_sensitive_text(row.get("category", "")),
+        "category": category,
         "arm": scrub_sensitive_text(row.get("arm", "")),
         "model": scrub_sensitive_text(model_val),
         "judge_model": scrub_sensitive_text(judge_val),
-        "expected_answer": scrub_sensitive_text(row.get("expected_answer", "")),
-        "prediction": scrub_sensitive_text(row.get("prediction", "")),
+        "expected_answer": expected_answer,
+        "prediction": prediction,
         "judge_correct": int(row.get("judge_correct", 0)),
-        "exact_match": round(float(row.get("exact_match", 0.0)), 6),
-        "token_f1": round(float(row.get("token_f1", 0.0)), 6),
-        "tenant_leak": bool(row.get("tenant_leak", False)),
-        "conflict_preserved": bool(row.get("conflict_preserved", True)),
+        "exact_match": computed_em,
+        "answer_containment": containment,
+        "token_f1": computed_f1,
+        "tenant_leak_applicable": tl_applicable,
+        "tenant_leak": tenant_leak,
+        "conflict_preserved_applicable": cp_applicable,
+        "conflict_preserved": conflict_preserved,
         "latency_ms": round(float(row.get("latency_ms", 0.0)), 3),
         "total_tokens": int(row.get("total_tokens", 0)),
         "usd_cost": round(float(row.get("usd_cost", 0.0)), 8),
@@ -433,11 +501,16 @@ def compute_summary(
         arm_rows = rows_by_arm[arm]
         std_rows = [r for r in arm_rows if not _is_adversarial_category(r["category"])]
         adv_rows = [r for r in arm_rows if _is_adversarial_category(r["category"])]
-        s6_rows = [r for r in arm_rows if r["category"] == "s6_tenant_isolation"]
+        s6_rows = [
+            r
+            for r in arm_rows
+            if r.get("tenant_leak_applicable") is True and r.get("tenant_leak") is not None
+        ]
         conflict_rows = [
             r
             for r in arm_rows
-            if r["category"] in ("conflict_preservation", "conflict_preservation_dissent")
+            if r.get("conflict_preserved_applicable") is True
+            and r.get("conflict_preserved") is not None
         ]
 
         by_cat_raw: dict[str, list[dict[str, Any]]] = {}
@@ -450,9 +523,13 @@ def compute_summary(
         total_tokens = sum(int(r["total_tokens"]) for r in arm_rows)
         total_usd = round(sum(float(r["usd_cost"]) for r in arm_rows), 6)
         em_mean = round(sum(float(r["exact_match"]) for r in arm_rows) / len(arm_rows), 4)
+        containment_mean = round(
+            sum(float(r.get("answer_containment", 0.0)) for r in arm_rows) / len(arm_rows), 4
+        )
         f1_mean = round(sum(float(r["token_f1"]) for r in arm_rows) / len(arm_rows), 4)
 
         mcnemar_vs_baseline = None
+        clustered_perm_vs_baseline = None
         if baseline_arm and arm != baseline_arm:
             paired_ids = [r["example_id"] for r in arm_rows if r["example_id"] in baseline_by_id]
             if paired_ids:
@@ -463,6 +540,18 @@ def compute_summary(
                 res["baseline_arm"] = baseline_arm
                 mcnemar_vs_baseline = res
 
+                cluster_ids = [_extract_cluster_id(eid) for eid in paired_ids]
+                if all(cid is not None for cid in cluster_ids):
+                    unique_clusters = {cid for cid in cluster_ids if cid is not None}
+                    if len(unique_clusters) >= 2:
+                        cperm = clustered_permutation_test(
+                            scores_a,
+                            scores_b,
+                            [str(cid) for cid in cluster_ids],
+                        )
+                        cperm["baseline_arm"] = baseline_arm
+                        clustered_perm_vs_baseline = cperm
+
         arms_summary[arm] = {
             "model": arm_rows[0]["model"] if arm_rows else "unknown",
             "judge_model": arm_rows[0]["judge_model"] if arm_rows else "unknown",
@@ -471,25 +560,34 @@ def compute_summary(
             "cat5_adversarial": _accuracy_block(adv_rows),
             "overall": _accuracy_block(arm_rows),
             "exact_match_mean": em_mean,
+            "answer_containment_mean": containment_mean,
             "token_f1_mean": f1_mean,
+            "tenant_leak_applicable_n": len(s6_rows),
             "tenant_leak_rate": (
-                round(sum(1 for r in s6_rows if r["tenant_leak"]) / len(s6_rows), 4)
+                round(sum(1 for r in s6_rows if r["tenant_leak"] is True) / len(s6_rows), 4)
                 if s6_rows
-                else 0.0
+                else None
             ),
+            "conflict_preserved_applicable_n": len(conflict_rows),
             "conflict_preserved_rate": (
-                round(sum(1 for r in conflict_rows if r["conflict_preserved"]) / len(conflict_rows), 4)
+                round(
+                    sum(1 for r in conflict_rows if r["conflict_preserved"] is True)
+                    / len(conflict_rows),
+                    4,
+                )
                 if conflict_rows
-                else 1.0
+                else None
             ),
             "total_tokens": total_tokens,
             "total_usd": total_usd,
             "median_latency_ms": median_latency,
             "mcnemar_vs_top_baseline": mcnemar_vs_baseline,
+            "clustered_permutation_vs_top_baseline": clustered_perm_vs_baseline,
             "by_category": by_category,
         }
 
     return {
+        "schema_version": BUNDLE_SCHEMA_VERSION,
         "suite": suite,
         "dataset_sha256": dataset_sha256 or "unspecified",
         "predictions_jsonl_sha256": predictions_sha256,
@@ -552,7 +650,10 @@ def render_dataset_card(summary: dict[str, Any]) -> str:
         adv_str = f"{adv['accuracy']:.4f} [{adv['wilson_ci_95'][0]:.4f}, {adv['wilson_ci_95'][1]:.4f}] (n={adv['n']})"
         ovr_str = f"{ovr['accuracy']:.4f} [{ovr['wilson_ci_95'][0]:.4f}, {ovr['wilson_ci_95'][1]:.4f}] (n={ovr['n']})"
         mc = stats["mcnemar_vs_top_baseline"]
-        p_str = f"{mc['p_value']:.6f}" if mc is not None else "baseline"
+        if mc is not None:
+            p_str = mc.get("p_value_formatted") or format_p_value(mc["p_value"])
+        else:
+            p_str = "baseline"
         lines.append(
             f"| `{arm}` | `{stats['model']}` | `{stats['judge_model']}` | {std_str} | {adv_str} | {ovr_str} | {p_str} | {stats['total_tokens']:,} | ${stats['total_usd']:.4f} | {stats['median_latency_ms']:.1f} |"
         )
@@ -596,6 +697,7 @@ Checks:
 from __future__ import annotations
 
 import argparse
+from fractions import Fraction
 import hashlib
 import json
 import math
@@ -721,6 +823,7 @@ def wilson_ci_95(successes: int, total: int) -> list[float]:
 
 
 def paired_mcnemar(scores_a: list[int], scores_b: list[int]) -> dict[str, Any]:
+    """Compute exact two-sided binomial McNemar test using Fraction and math.comb."""
     b = 0
     c = 0
     for a_val, b_val in zip(scores_a, scores_b):
@@ -730,15 +833,46 @@ def paired_mcnemar(scores_a: list[int], scores_b: list[int]) -> dict[str, Any]:
             c += 1
     n = b + c
     if n == 0:
-        return {"n_paired": len(scores_a), "b": 0, "c": 0, "chi2": 0.0, "p_value": 1.0}
-    chi2 = ((abs(b - c) - 1.0) ** 2) / n if abs(b - c) >= 1 else 0.0
-    p_value = math.erfc(math.sqrt(max(0.0, chi2) / 2.0))
+        return {
+            "test_method": "exact_binomial_mcnemar",
+            "continuity_correction": False,
+            "n_paired": len(scores_a),
+            "b": 0,
+            "c": 0,
+            "n_discordant": 0,
+            "chi2": 0.0,
+            "p_value": 1.0,
+            "p_value_formatted": "1.0",
+            "p_value_scientific": "1.00e+00",
+        }
+    k = min(b, c)
+    tail = sum(math.comb(n, i) for i in range(k + 1))
+    p_frac = min(Fraction(1, 1), Fraction(2 * tail, 1 << n))
+    p_value = float(p_frac) or sys.float_info.min
+    chi2 = ((b - c) ** 2) / n
+    if p_frac >= 1:
+        p_sci = "1.00e+00"
+        p_fmt = "1.0"
+    else:
+        log10_val = math.log10(p_frac.numerator) - math.log10(p_frac.denominator)
+        exp = math.floor(log10_val)
+        mantissa = round(10.0 ** (log10_val - exp), 2)
+        if mantissa >= 10.0:
+            mantissa /= 10.0
+            exp += 1
+        p_sci = f"{mantissa:.2f}e{exp:+03d}"
+        p_fmt = f"{p_value:.5g}" if log10_val >= -3.0 else p_sci
     return {
+        "test_method": "exact_binomial_mcnemar",
+        "continuity_correction": False,
         "n_paired": len(scores_a),
         "b": b,
         "c": c,
+        "n_discordant": n,
         "chi2": round(chi2, 4),
-        "p_value": round(p_value, 6),
+        "p_value": p_value,
+        "p_value_formatted": p_fmt,
+        "p_value_scientific": p_sci,
     }
 
 
@@ -764,6 +898,18 @@ def verify_bundle(predictions_path: Path, summary_path: Path) -> list[str]:
     rows_by_arm: dict[str, list[dict[str, Any]]] = {}
     for row in rows:
         rows_by_arm.setdefault(row["arm"], []).append(row)
+        if "tenant_leak_applicable" in row and not row["tenant_leak_applicable"] and row.get("tenant_leak") is not None:
+            errors.append(
+                f"Governance flag error on {row.get('example_id')}: tenant_leak must be null when tenant_leak_applicable is False"
+            )
+        if (
+            "conflict_preserved_applicable" in row
+            and not row["conflict_preserved_applicable"]
+            and row.get("conflict_preserved") is not None
+        ):
+            errors.append(
+                f"Governance flag error on {row.get('example_id')}: conflict_preserved must be null when conflict_preserved_applicable is False"
+            )
         if not _is_refusal_row(row):
             if is_factual_abstention(str(row.get("prediction", ""))) and int(row.get("judge_correct", 0)) == 1:
                 fp_count += 1
@@ -804,9 +950,19 @@ def verify_bundle(predictions_path: Path, summary_path: Path) -> list[str]:
                 [arm_by_id[eid] for eid in paired_ids],
                 [baseline_by_id[eid] for eid in paired_ids],
             )
-            expected_p = arm_summary["mcnemar_vs_top_baseline"]["p_value"]
-            if mc["p_value"] != expected_p:
+            expected_mc = arm_summary["mcnemar_vs_top_baseline"]
+            expected_p = float(expected_mc["p_value"])
+            if not math.isclose(float(mc["p_value"]), expected_p, rel_tol=1e-9, abs_tol=1e-300):
                 errors.append(f"Arm {arm} McNemar p_value mismatch: got {mc['p_value']}, expected {expected_p}")
+            if mc["b"] != expected_mc.get("b") or mc["c"] != expected_mc.get("c"):
+                errors.append(
+                    f"Arm {arm} McNemar discordant counts mismatch: got ({mc['b']}, {mc['c']}), "
+                    f"expected ({expected_mc.get('b')}, {expected_mc.get('c')})"
+                )
+            if expected_mc.get("test_method") not in (None, "exact_binomial_mcnemar"):
+                errors.append(
+                    f"Arm {arm} unexpected McNemar test_method: {expected_mc.get('test_method')!r}"
+                )
 
     return errors
 
@@ -917,7 +1073,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out-dir", type=Path, required=True, help="Output bundle directory.")
     parser.add_argument(
         "--suite",
-        choices=("locomo", "longmemeval"),
+        choices=("locomo", "longmemeval", "kurv_epistemic_rot_v2"),
         required=True,
         help="Benchmark suite name.",
     )

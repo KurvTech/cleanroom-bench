@@ -33,17 +33,7 @@
     "verify_hf_bundle": "python3 regrade_predictions.py",
     "locomo_cleanroom": "python3 -m membench.cleanroom_parcel --live --provider openai --model gpt-4.1-mini --judge-provider openai --judge-model gpt-4.1-mini --datasets locomo --arms temmo_claimdb_clean raw_long_context --max-questions 200 --seed 20261209",
     "dual_judge_regrade": "python3 scripts/dual_regrade_comparable.py --input-jsonl locomo200-checkpoint.jsonl --provider openai --model gpt-4.1-mini",
-    "epistemic_rot_v2": "python3 -m membench.cleanroom_parcel --live --provider openai --model gpt-4.1-mini --judge-provider openai --judge-model gpt-4.1-mini --datasets kurv_epistemic_rot_v2 --arms temmo_claimdb_clean raw_long_context filesystem_grep --max-questions 120 --seed 20261209",
-    "scale_100k_microbenchmark": "python3 benchmarks/scale_100k_concurrency_bench.py --json"
-  },
-  "scale_100k_microbenchmark": {
-    "script": "benchmarks/scale_100k_concurrency_bench.py",
-    "scope": "in-memory Python reference-index microbenchmark (64-stripe lock dict, not networked database latency)",
-    "reference_metrics": {
-      "throughput_qps": 51375,
-      "p99_lookup_ms": 4.53
-    },
-    "latency_distinction_note": "Measures in-memory Python 64-stripe lock dict contention only, not networked PostgreSQL latency. Real end-to-end LLM query latencies (for example 2,442ms to 5,391ms p50 across cloud readers) are recorded separately per evaluation receipt."
+    "epistemic_rot_v2": "python3 -m membench.cleanroom_parcel --live --provider openai --model gpt-4.1-mini --judge-provider openai --judge-model gpt-4.1-mini --datasets kurv_epistemic_rot_v2 --arms temmo_claimdb_clean raw_long_context filesystem_grep --max-questions 120 --seed 20261209"
   },
   "bundle_totals": {
     "bundle_count": 18,
@@ -128,16 +118,18 @@
         "raw_comparable_adv": 0.4894,
         "temmo_token_reduction_vs_raw_pct": 23.4,
         "raw_token_overhead_vs_temmo_pct": 30.5,
-        "mcnemar_temmo_vs_raw_p": 0.0003,
+        "archived_bundle_temmo_vs_raw_counts": "164/200 vs 157/200 (b=24, c=17)",
+        "mcnemar_temmo_vs_raw_p": 0.349,
+        "mcnemar_test_method": "exact_binomial_mcnemar",
         "factual_abstention_fp": 0
       },
-      "tradeoff_note": "Raw Long-Context edged ordinary Cat 1-4 by 3 questions (145/153 vs 142/153), while Temmo led Cat 5 Adversarial by +18 questions (41/47 vs 23/47) for a +15 net win at 23.4% fewer tokens."
+      "tradeoff_note": "Archived bundle reconciles at 164/200 vs 157/200 (b=24, c=17, exact binomial McNemar p=0.349). In the separate dual-regrade (183/200 vs 168/200), Raw Long-Context edged ordinary Cat 1-4 by 3 questions (145/153 vs 142/153), while Temmo led Cat 5 Adversarial by +18 questions (41/47 vs 23/47) for a +15 net win at 23.4% fewer tokens; an earlier p-value was retracted as mathematically incompatible with those subgroup counts."
     },
     "441f6fb6": {
       "suite": "locomo10",
       "scope": "Matched 497-Q 3-conversation LoCoMo10 (conv-26 + conv-30 + conv-41; 385 Std Cat 1-4 + 112 Cat 5 Adv): real mem0ai 2.2.1 + Qdrant vs Temmo ClaimDB",
       "reader": "gpt-4.1-mini",
-      "judge": "gpt-4.1-mini (Strict live receipt b29680b7 + Dual-Judge Comparable 441f6fb6, McNemar p=0.0000, fp=0)",
+      "judge": "gpt-4.1-mini (Strict live receipt b29680b7 + Dual-Judge Comparable 441f6fb6, exact binomial McNemar p=7.67e-5, fp=0)",
       "peer_system_software": "mem0ai 2.2.1 + local Qdrant (OSS package, zero outbound telemetry, distinct from Mem0 managed platform)",
       "live_sha256": "b29680b7b29ef0a4fc4231be9b526c941072e26c093bb0ea12e64e32756c5956",
       "dual_judge_sha256": "441f6fb6791584720c2cef65a5074fac5881e814b97234538c02abd0df249f87",
@@ -148,11 +140,15 @@
         "temmo_comparable_overall": 0.8773,
         "temmo_comparable_std": 0.9377,
         "temmo_adv_strict": 0.6964,
-        "mem0_strict_overall": 0.668,
+        "mem0_strict_archived": 0.674,
+        "mem0_strict_initial_live_summary": 0.668,
         "mem0_comparable_overall": 0.8028,
         "mem0_comparable_std": 0.8052,
         "mem0_adv_strict": 0.7946,
-        "mcnemar_p": 0.0,
+        "mcnemar_b": 103,
+        "mcnemar_c": 53,
+        "mcnemar_p": 0.0000767,
+        "mcnemar_test_method": "exact_binomial_mcnemar",
         "usd_total": 3.82
       }
     },
@@ -213,9 +209,13 @@
       "results": {
         "temmo_strict": 0.84,
         "temmo_comparable": 0.94,
-        "graphiti_strict": 0.52,
+        "graphiti_strict_archived": 0.53,
+        "graphiti_strict_initial_live_summary": 0.52,
         "graphiti_comparable": 0.74,
-        "mcnemar_p": "<= 0.0094"
+        "mcnemar_b": 34,
+        "mcnemar_c": 3,
+        "mcnemar_p": 1.23e-07,
+        "mcnemar_test_method": "exact_binomial_mcnemar"
       }
     },
     "20042fe6": {
@@ -426,7 +426,13 @@
         "temmo_usd": 2.28,
         "raw_strict": 0.5735,
         "raw_usd": 4.2,
-        "delta_pp": 9.22
+        "delta_pp": 9.21,
+        "mcnemar_b": 406,
+        "mcnemar_c": 223,
+        "mcnemar_p": 2.71e-13,
+        "mcnemar_test_method": "exact_binomial_mcnemar",
+        "conversation_wins": "10/10 (exact sign-flip p=0.00195)",
+        "upstream_category_erratum": "1,123 single_hop/multi_hop labels were swapped in archived raw_long_context; joining to upstream locomo10.json (79fa87e9) shows 117/183 net wins are Temporal (73.21% vs 36.76%, +36.45 pp) while ClaimDB trailed Multi-Hop (30.50% vs 37.23%, -6.74 pp)."
       }
     },
     "df742a7c": {
@@ -554,27 +560,6 @@
         "conflict_preservation": 1.0
       }
     },
-    "8706593f": {
-      "suite": "kurv_performative_horizon_v3",
-      "scope": "Axis 3 closed-loop governance: 160 episodes x 50 turns (self-poisoning drift, Turn-16 schema rotation, 3-agent cyclic conflict, Turn-40 cascading revocation)",
-      "results": {
-        "temmo_composite": 1.0,
-        "markdown_wiki_lww_composite": 0.1292,
-        "flat_vector_composite": 0.0448
-      }
-    },
-    "e7d4111f": {
-      "suite": "kurv_elvr_lehf_v4",
-      "scope": "Axis 4 ELVR & LEHF lineage benchmark: 160 episodes x 1,000 ticks x 100 agents",
-      "results": {
-        "temmo_composite": 0.9991,
-        "r_elvr_bits": 2.3467,
-        "human_escalation_bits": 3.0,
-        "destructive_crud_composite": 0.2535,
-        "markdown_wiki_composite": 0.243,
-        "baseline_human_escalation_bits": 250.0
-      }
-    },
     "ba6124f3": {
       "suite": "kurv_coding_handoff_v1",
       "scope": "Axis 5 coding-handoff control: steelmanned Scoped Versioned SQL + Search baseline vs append-only point-in-time ledger",
@@ -609,7 +594,10 @@
         "flat_shared_vector_clean_taste_transfer": 0.0,
         "flat_shared_vector_raw_recall": 0.375,
         "flat_shared_vector_secret_detail_leak": 1.0,
-        "mcnemar_vs_all_baselines_p": 0.0,
+        "mcnemar_b": 60,
+        "mcnemar_c": 0,
+        "mcnemar_vs_all_baselines_p": 1.73e-18,
+        "mcnemar_test_method": "exact_binomial_mcnemar",
         "usd_total": 0.052
       }
     },
@@ -636,7 +624,10 @@
         "plain_bm25_hybrid_static_single_fact_tie": 1.0,
         "plain_bm25_hybrid_dynamic_state": 0.0417,
         "plain_bm25_hybrid_prod_unsafe_spillover": 1.0,
-        "mcnemar_vs_all_baselines_p": 0.0,
+        "mcnemar_min_b": 68,
+        "mcnemar_c": 0,
+        "mcnemar_vs_all_baselines_p_upper": 6.78e-21,
+        "mcnemar_test_method": "exact_binomial_mcnemar",
         "usd_total": 0.0544
       }
     }
