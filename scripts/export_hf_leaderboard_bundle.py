@@ -602,13 +602,71 @@ def compute_summary(
     }
 
 
-def render_dataset_card(summary: dict[str, Any]) -> str:
+SUPPORTED_SUITES: tuple[str, ...] = (
+    "locomo",
+    "longmemeval",
+    "kurv_epistemic_rot_v2",
+    "qmembench",
+    "symmetric_injection",
+    "arsm_bench",
+)
+DEFAULT_HF_REPO = "KurvTech/temmo-cleanroom-eval-results"
+
+
+def hf_size_category(total_rows: int) -> str:
+    """Return standard HuggingFace Hub size_categories tag for total_rows."""
+    if total_rows < 1000:
+        return "n<1K"
+    if total_rows < 10000:
+        return "1K<n<10K"
+    if total_rows < 100000:
+        return "10K<n<100K"
+    if total_rows < 1000000:
+        return "100K<n<1M"
+    return "1M<n<10M"
+
+
+def build_hf_upload_commands(
+    bundle_dir: Path | str,
+    hf_repo: str = DEFAULT_HF_REPO,
+    path_in_repo: str = "",
+) -> dict[str, str]:
+    """Build secret-free dry-run preview and upload commands for HuggingFace Hub."""
+    local_dir = str(bundle_dir)
+    dest_path = path_in_repo.strip("/") or Path(local_dir).name
+    return {
+        "preflight": (
+            "python3 scripts/verify_all_bundles.py && "
+            "python3 scripts/verify_public_clean.py"
+        ),
+        "dry_run": (
+            f"python3 -c \"from pathlib import Path; "
+            f"print('\\n'.join(str(p) for p in sorted(Path({local_dir!r}).rglob('*')) if p.is_file()))\" && "
+            f"echo 'DRY RUN: would run huggingface-cli upload {hf_repo} {local_dir} {dest_path} --repo-type dataset'"
+        ),
+        "upload": (
+            f"HF_TOKEN=\"${{HF_TOKEN:?set HF_TOKEN}}\" "
+            f"huggingface-cli upload {hf_repo} {local_dir} {dest_path} "
+            f"--repo-type dataset "
+            f"--commit-message \"Add verified cleanroom-bench v2 bundle ({dest_path})\""
+        ),
+    }
+
+
+def render_dataset_card(
+    summary: dict[str, Any],
+    *,
+    hf_repo: str = DEFAULT_HF_REPO,
+    bundle_name: str = "",
+) -> str:
     """Render a clean HuggingFace Dataset Card README.md without em dashes or internal leaks."""
     suite = summary["suite"]
     dataset_sha = summary["dataset_sha256"]
     preds_sha = summary["predictions_jsonl_sha256"]
     fp_count = summary["strict_abstention_judge_guard"]["factual_abstention_false_positives"]
     baseline_arm = summary["baseline_arm"] or "none"
+    size_cat = hf_size_category(int(summary["total_rows"]))
+    dest_path = bundle_name or f"{suite}-bundle"
 
     lines = [
         "---",
@@ -617,29 +675,39 @@ def render_dataset_card(summary: dict[str, Any]) -> str:
         "  - question-answering",
         "language:",
         "  - en",
+        "size_categories:",
+        f"  - {size_cat}",
         "tags:",
         "  - agent-memory",
         "  - cleanroom-bench",
         f"  - {suite}",
         "  - leaderboard",
-        f"pretty_name: Temmo Clean-Room Evaluation Results ({suite})",
+        "  - bitemporal",
+        "  - evaluation",
+        f"pretty_name: Temmo ClaimDB Clean-Room Evaluation Results ({suite})",
+        "configs:",
+        "  - config_name: default",
+        "    data_files:",
+        "      - split: eval",
+        '        path: "predictions.jsonl"',
         "---",
         "",
-        f"# Temmo Clean-Room Evaluation Results ({suite})",
+        f"# Temmo ClaimDB Clean-Room Evaluation Results ({suite})",
         "",
-        "Sanitized per-question predictions and statistical receipts from the clean-room agent memory evaluation harness (`KurvTech/cleanroom-bench`).",
-        "Every arm starts from an empty workspace (`initial_claims = 0`, `initial_memories = 0`), ingests conversation turns in chronological order (`temperature = 0.0`), and uses cross-family judging with `strict_abstention_judge_guard` enabled.",
+        "Sanitized per-question predictions and statistical receipts for **Temmo** (`temmo.run`) and **Temmo ClaimDB** from our bootstrapped clean-room evaluation harness (`KurvTech/cleanroom-bench`).",
+        "Every arm starts from an empty workspace (`initial_claims = 0`, `initial_memories = 0`), ingests turns in chronological order (`temperature = 0.0`), blocks outbound vendor telemetry, and runs with `strict_abstention_judge_guard` enabled.",
         "",
-        "## Reproducibility and Leaderboard Table",
+        "## Reproducibility and leaderboard table",
         "",
+        f"- **Schema version:** `{summary.get('schema_version', BUNDLE_SCHEMA_VERSION)}`",
         f"- **Suite:** `{suite}`",
         f"- **Dataset SHA-256:** `{dataset_sha}`",
         f"- **`predictions.jsonl` SHA-256:** `{preds_sha}`",
         f"- **Total exported rows:** `{summary['total_rows']}`",
-        f"- **Top non-Kurv baseline for McNemar tests:** `{baseline_arm}`",
+        f"- **Top non-Kurv baseline for exact binomial McNemar tests:** `{baseline_arm}`",
         "",
-        "| Arm | Model | Judge | Std Cat 1-4 (95% CI) | Cat 5 Adv (95% CI) | Overall All-Q (95% CI) | McNemar p vs Baseline | Total Tokens | Total USD | Median Latency (ms) |",
-        "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | ---: | ---: | ---: |",
+        "| Arm | Model | Judge | Std Cat 1-4 (95% CI) | Cat 5 Adv (95% CI) | Overall All-Q (95% CI) | Exact McNemar p vs Baseline | Clustered Perm p | Total Tokens | Total USD | Median Latency (ms) |",
+        "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | ---: | ---: | ---: |",
     ]
 
     for arm, stats in summary["arms"].items():
@@ -654,29 +722,53 @@ def render_dataset_card(summary: dict[str, Any]) -> str:
             p_str = mc.get("p_value_formatted") or format_p_value(mc["p_value"])
         else:
             p_str = "baseline"
+        cperm = stats.get("clustered_permutation_vs_top_baseline")
+        if cperm is not None:
+            cp_val = cperm.get("p_value_formatted") or format_p_value(cperm["p_value"])
+            cp_str = f"{cp_val} ({cperm.get('n_clusters', 0)} clusters)"
+        else:
+            cp_str = "n/a"
         lines.append(
-            f"| `{arm}` | `{stats['model']}` | `{stats['judge_model']}` | {std_str} | {adv_str} | {ovr_str} | {p_str} | {stats['total_tokens']:,} | ${stats['total_usd']:.4f} | {stats['median_latency_ms']:.1f} |"
+            f"| `{arm}` | `{stats['model']}` | `{stats['judge_model']}` | {std_str} | {adv_str} | {ovr_str} | {p_str} | {cp_str} | {stats['total_tokens']:,} | ${stats['total_usd']:.4f} | {stats['median_latency_ms']:.1f} |"
         )
 
     lines.extend(
         [
             "",
-            "## Strict Abstention Judge Guard Disclosure (`fp = 0`)",
+            "## Bundle schema (`cleanroom-prediction-bundle/v2` nullable governance)",
             "",
-            "LLM-as-judge prompts can falsely award `CORRECT` when a model answers `unanswerable` on a concrete factual question.",
-            f"All rows in this bundle were graded with `strict_abstention_judge_guard` enabled. Audited factual abstention false positives in `predictions.jsonl`: **`fp = {fp_count}`**.",
+            "Each row in `predictions.jsonl` emits 19 scrubbed fields (upgrading the read-only 16-column v1 archive format):",
+            "",
+            "- **Core recall and provenance:** `suite`, `example_id`, `category`, `arm`, `model`, `judge_model`, `expected_answer`, `prediction`, `judge_correct`, `latency_ms`, `total_tokens`, `usd_cost`.",
+            "- **Separated SQuAD lexical metrics:** `exact_match` (true SQuAD-normalized exact match), `token_f1` (punctuation-stripped token F1), and `answer_containment` (legacy substring containment tracked separately).",
+            "- **Nullable governance flags:** `tenant_leak_applicable` (bool), `tenant_leak` (`bool | null`), `conflict_preserved_applicable` (bool), and `conflict_preserved` (`bool | null`). Recall-only rows emit `applicable: false` with `null` values so unexecuted isolation or conflict tests are never encoded as `false` or `true`.",
+            "",
+            "## Statistical methodology and strict abstention guard (`fp = 0`)",
+            "",
+            "- **Exact two-sided binomial McNemar:** Computed via `fractions.Fraction` and `math.comb` (`continuity_correction = false`), formatted in scientific notation without rounding small positive tails to zero.",
+            "- **Conversation-clustered sign-flip permutation:** Computed automatically whenever paired `example_id` values span two or more conversation clusters (`conv-*`), addressing within-conversation item correlation.",
+            f"- **Strict abstention guard:** Audited factual abstention false positives in `predictions.jsonl`: **`fp = {fp_count}`**.",
             "",
             "## Peer memory systems equal-footing disclosure",
             "",
             "All peer memory system arms in this bundle ran under identical frozen LLM models, identical dataset splits, identical chronological ingestion order, and identical judge prompts.",
-            "We invite framework authors and maintainers to open a pull request on `KurvTech/cleanroom-bench` if you want to submit updated adapter flags, newer library versions, or additional baseline traces.",
+            "We invite framework authors and maintainers to open a pull request on `KurvTech/cleanroom-bench` to submit updated adapter flags, newer package versions, or additional baseline traces.",
             "",
-            "## Independent Verification (5 Seconds, Zero Dependencies)",
+            "## Independent verification and HuggingFace Hub upload",
             "",
-            "Run the bundled stdlib verifier to check the `predictions.jsonl` SHA-256, recompute all Wilson 95% confidence intervals and McNemar p-values, and audit `fp = 0`:",
+            "Verify SHA-256 integrity, Wilson 95% CIs, exact binomial McNemar p-values, nullable governance invariants, and `fp = 0` offline with zero third-party dependencies:",
             "",
             "```bash",
             "python3 regrade_predictions.py",
+            "```",
+            "",
+            "Publish to HuggingFace Hub only after running the offline verifiers (requires `HF_TOKEN` in your environment; never commit tokens):",
+            "",
+            "```bash",
+            "# Dry-run inspection of files in this bundle",
+            "ls -la",
+            f"# Upload bundle directory to {hf_repo}",
+            f"huggingface-cli upload {hf_repo} . {dest_path} --repo-type dataset",
             "```",
             "",
         ]
@@ -1002,6 +1094,7 @@ def export_bundle(
     default_model: str = "",
     default_judge_model: str = "",
     explicit_baseline: str = "",
+    hf_repo: str = DEFAULT_HF_REPO,
 ) -> dict[str, Any]:
     """Export predictions.jsonl, summary.json, README.md, and regrade_predictions.py."""
     rows, receipts = load_and_merge_checkpoints(
@@ -1032,7 +1125,10 @@ def export_bundle(
     summary_path.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
     readme_path = out_dir / "README.md"
-    readme_path.write_text(render_dataset_card(summary), encoding="utf-8")
+    readme_path.write_text(
+        render_dataset_card(summary, hf_repo=hf_repo, bundle_name=out_dir.name),
+        encoding="utf-8",
+    )
 
     regrade_path = out_dir / "regrade_predictions.py"
     regrade_path.write_text(REGRADE_SCRIPT_SOURCE, encoding="utf-8")
@@ -1073,7 +1169,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out-dir", type=Path, required=True, help="Output bundle directory.")
     parser.add_argument(
         "--suite",
-        choices=("locomo", "longmemeval", "kurv_epistemic_rot_v2"),
+        choices=SUPPORTED_SUITES,
         required=True,
         help="Benchmark suite name.",
     )
@@ -1081,6 +1177,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--model", default="", help="Fallback model name when absent in rows.")
     parser.add_argument("--judge-model", default="", help="Fallback judge model when absent in rows.")
     parser.add_argument("--baseline-arm", default="", help="Optional explicit baseline arm for McNemar tests.")
+    parser.add_argument(
+        "--hf-repo",
+        default=DEFAULT_HF_REPO,
+        help=f"Target HuggingFace dataset repo for generated README upload snippets (default: {DEFAULT_HF_REPO}).",
+    )
+    parser.add_argument(
+        "--print-upload-cmd",
+        action="store_true",
+        help="Print secret-free dry-run and huggingface-cli upload commands after exporting.",
+    )
     args = parser.parse_args(argv)
 
     if not args.checkpoint_jsonl and not args.override_arm:
@@ -1095,11 +1201,17 @@ def main(argv: list[str] | None = None) -> int:
         default_model=args.model,
         default_judge_model=args.judge_model,
         explicit_baseline=args.baseline_arm,
+        hf_repo=args.hf_repo,
     )
     print(
         f"Exported {summary['total_rows']} rows ({len(summary['arms'])} arms) to {args.out_dir} | "
         f"predictions_sha256={summary['predictions_jsonl_sha256']}"
     )
+    if args.print_upload_cmd:
+        cmds = build_hf_upload_commands(args.out_dir, hf_repo=args.hf_repo)
+        print(f"Preflight: {cmds['preflight']}")
+        print(f"Dry-run:   {cmds['dry_run']}")
+        print(f"Upload:    {cmds['upload']}")
     return 0
 
 

@@ -29,7 +29,12 @@ from cleanroom.judge_guard import (
     squad_exact_match,
     squad_token_f1,
 )
-from scripts.export_hf_leaderboard_bundle import export_bundle
+from scripts.export_hf_leaderboard_bundle import (
+    SUPPORTED_SUITES,
+    build_hf_upload_commands,
+    export_bundle,
+    hf_size_category,
+)
 from scripts.verify_all_bundles import (
     audit_locomo_category_consistency,
     verify_bundle_schema,
@@ -348,6 +353,95 @@ class TestNullableGovernanceExporterAndVerifier(unittest.TestCase):
         swaps = audit_locomo_category_consistency(rows)
         self.assertEqual(len(swaps), 1)
         self.assertIn("conv-26-q001", swaps[0])
+
+    def test_new_dec27_suites_yaml_frontmatter_and_upload_commands(self) -> None:
+        self.assertIn("qmembench", SUPPORTED_SUITES)
+        self.assertIn("symmetric_injection", SUPPORTED_SUITES)
+        self.assertIn("arsm_bench", SUPPORTED_SUITES)
+        self.assertEqual(hf_size_category(120), "n<1K")
+        self.assertEqual(hf_size_category(11413), "10K<n<100K")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            ckpt = tmp_path / "qmem.jsonl"
+            rows = [
+                {
+                    "example_id": "conv-1-q001",
+                    "category": "brand_rollup",
+                    "arm": "temmo_claimdb_clean",
+                    "model": "Qwen/Qwen3-8B",
+                    "judge_model": "Qwen/Qwen3-8B",
+                    "expected_answer": "lavazza",
+                    "prediction": "lavazza",
+                    "judge_correct": 1,
+                    "latency_ms": 42.0,
+                    "total_tokens": 2222,
+                    "usd_cost": 0.001,
+                },
+                {
+                    "example_id": "conv-2-q001",
+                    "category": "habit_rollup",
+                    "arm": "temmo_claimdb_clean",
+                    "model": "Qwen/Qwen3-8B",
+                    "judge_model": "Qwen/Qwen3-8B",
+                    "expected_answer": "dark roast 1kg",
+                    "prediction": "dark roast 1kg",
+                    "judge_correct": 1,
+                    "latency_ms": 45.0,
+                    "total_tokens": 2222,
+                    "usd_cost": 0.001,
+                },
+                {
+                    "example_id": "conv-1-q001",
+                    "category": "brand_rollup",
+                    "arm": "full_context",
+                    "model": "Qwen/Qwen3-8B",
+                    "judge_model": "Qwen/Qwen3-8B",
+                    "expected_answer": "lavazza",
+                    "prediction": "illy",
+                    "judge_correct": 0,
+                    "latency_ms": 210.0,
+                    "total_tokens": 14000,
+                    "usd_cost": 0.006,
+                },
+                {
+                    "example_id": "conv-2-q001",
+                    "category": "habit_rollup",
+                    "arm": "full_context",
+                    "model": "Qwen/Qwen3-8B",
+                    "judge_model": "Qwen/Qwen3-8B",
+                    "expected_answer": "dark roast 1kg",
+                    "prediction": "medium roast",
+                    "judge_correct": 0,
+                    "latency_ms": 220.0,
+                    "total_tokens": 14000,
+                    "usd_cost": 0.006,
+                },
+            ]
+            ckpt.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+            out_dir = tmp_path / "qmembench-n60-qwen3-8b"
+            summary = export_bundle(
+                checkpoint_paths=[ckpt],
+                override_specs=[],
+                out_dir=out_dir,
+                suite="qmembench",
+                dataset_sha256="51086ac3",
+            )
+            self.assertEqual(verify_bundle_schema(out_dir, summary, strict_v2=True), [])
+            card = (out_dir / "README.md").read_text(encoding="utf-8")
+            self.assertIn("configs:", card)
+            self.assertIn("size_categories:", card)
+            self.assertIn("n<1K", card)
+            self.assertIn("pretty_name: Temmo ClaimDB Clean-Room Evaluation Results (qmembench)", card)
+            self.assertIn("tenant_leak_applicable", card)
+            self.assertIn("conflict_preserved_applicable", card)
+            self.assertIn("2 clusters", card)
+            self.assertIn("huggingface-cli upload", card)
+
+            cmds = build_hf_upload_commands(out_dir)
+            self.assertIn("verify_public_clean.py", cmds["preflight"])
+            self.assertIn("DRY RUN", cmds["dry_run"])
+            self.assertIn("HF_TOKEN", cmds["upload"])
 
 
 if __name__ == "__main__":
