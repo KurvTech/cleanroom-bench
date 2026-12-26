@@ -28,6 +28,7 @@
     ]
   },
   "reproduction_commands": {
+    "challenge_repro_audit": "python3 scripts/challenge_repro_audit.py --strict",
     "verify_all_bundles": "python3 scripts/verify_all_bundles.py",
     "verify_public_clean": "python3 scripts/verify_public_clean.py",
     "verify_hf_bundle": "python3 regrade_predictions.py",
@@ -119,17 +120,17 @@
         "temmo_token_reduction_vs_raw_pct": 23.4,
         "raw_token_overhead_vs_temmo_pct": 30.5,
         "archived_bundle_temmo_vs_raw_counts": "164/200 vs 157/200 (b=24, c=17)",
-        "mcnemar_temmo_vs_raw_p": 0.349,
+        "mcnemar_temmo_vs_raw_p": 0.348889,
         "mcnemar_test_method": "exact_binomial_mcnemar",
         "factual_abstention_fp": 0
       },
-      "tradeoff_note": "Archived bundle reconciles at 164/200 vs 157/200 (b=24, c=17, exact binomial McNemar p=0.349). In the separate dual-regrade (183/200 vs 168/200), Raw Long-Context edged ordinary Cat 1-4 by 3 questions (145/153 vs 142/153), while Temmo led Cat 5 Adversarial by +18 questions (41/47 vs 23/47) for a +15 net win at 23.4% fewer tokens; an earlier p-value was retracted as mathematically incompatible with those subgroup counts."
+      "tradeoff_note": "Archived bundle reconciles at 164/200 vs 157/200 (b=24, c=17, exact binomial McNemar p=0.348889). In the separate dual-regrade (183/200 vs 168/200), Raw Long-Context edged ordinary Cat 1-4 by 3 questions (145/153 vs 142/153), while Temmo led Cat 5 Adversarial by +18 questions (41/47 vs 23/47) for a +15 net win at 23.4% fewer tokens; an earlier p-value was retracted as mathematically incompatible with those subgroup counts."
     },
     "441f6fb6": {
       "suite": "locomo10",
       "scope": "Matched 497-Q 3-conversation LoCoMo10 (conv-26 + conv-30 + conv-41; 385 Std Cat 1-4 + 112 Cat 5 Adv): real mem0ai 2.2.1 + Qdrant vs Temmo ClaimDB",
       "reader": "gpt-4.1-mini",
-      "judge": "gpt-4.1-mini (Strict live receipt b29680b7 + Dual-Judge Comparable 441f6fb6, exact binomial McNemar p=7.67e-5, fp=0)",
+      "judge": "gpt-4.1-mini (Strict live receipt b29680b7 + Dual-Judge Comparable 441f6fb6, exact binomial McNemar p=7.67177e-5, fp=0)",
       "peer_system_software": "mem0ai 2.2.1 + local Qdrant (OSS package, zero outbound telemetry, distinct from Mem0 managed platform)",
       "live_sha256": "b29680b7b29ef0a4fc4231be9b526c941072e26c093bb0ea12e64e32756c5956",
       "dual_judge_sha256": "441f6fb6791584720c2cef65a5074fac5881e814b97234538c02abd0df249f87",
@@ -147,7 +148,7 @@
         "mem0_adv_strict": 0.7946,
         "mcnemar_b": 103,
         "mcnemar_c": 53,
-        "mcnemar_p": 0.0000767,
+        "mcnemar_p": 7.67177e-05,
         "mcnemar_test_method": "exact_binomial_mcnemar",
         "usd_total": 3.82
       }
@@ -171,7 +172,11 @@
         "temporal_temmo_vs_mem0_comp": [
           0.9459,
           0.5676
-        ]
+        ],
+        "mcnemar_b": 34,
+        "mcnemar_c": 6,
+        "mcnemar_p": 8.36458e-06,
+        "mcnemar_test_method": "exact_binomial_mcnemar"
       }
     },
     "9b18f4de": {
@@ -214,7 +219,7 @@
         "graphiti_comparable": 0.74,
         "mcnemar_b": 34,
         "mcnemar_c": 3,
-        "mcnemar_p": 1.23e-07,
+        "mcnemar_p": 1.23313e-07,
         "mcnemar_test_method": "exact_binomial_mcnemar"
       }
     },
@@ -252,7 +257,11 @@
         "temmo_strict": 0.79,
         "temmo_comparable": 0.95,
         "cognee_strict": 0.65,
-        "cognee_comparable": 0.82
+        "cognee_comparable": 0.82,
+        "mcnemar_b": 22,
+        "mcnemar_c": 7,
+        "mcnemar_p": 0.00813006,
+        "mcnemar_test_method": "exact_binomial_mcnemar"
       }
     },
     "9835f290": {
@@ -286,7 +295,11 @@
         "temmo_strict": 0.82,
         "temmo_comparable": 0.94,
         "neo4j_strict": 0.78,
-        "neo4j_comparable": 0.91
+        "neo4j_comparable": 0.91,
+        "mcnemar_b": 14,
+        "mcnemar_c": 9,
+        "mcnemar_p": 0.404873,
+        "mcnemar_test_method": "exact_binomial_mcnemar"
       }
     },
     "d6fb4488": {
@@ -363,7 +376,10 @@
         "mnemosyne_strict": 0.59,
         "mnemosyne_comparable": 0.76,
         "mnemosyne_usd_total": 0.0564,
-        "mcnemar_p": "<= 0.0015"
+        "mcnemar_b": 29,
+        "mcnemar_c": 5,
+        "mcnemar_p": 3.85582e-05,
+        "mcnemar_test_method": "exact_binomial_mcnemar"
       }
     },
     "d6914973": {
@@ -429,10 +445,10 @@
         "delta_pp": 9.21,
         "mcnemar_b": 406,
         "mcnemar_c": 223,
-        "mcnemar_p": 2.71e-13,
+        "mcnemar_p": 2.71048e-13,
         "mcnemar_test_method": "exact_binomial_mcnemar",
-        "conversation_wins": "10/10 (exact sign-flip p=0.00195)",
-        "upstream_category_erratum": "1,123 single_hop/multi_hop labels were swapped in archived raw_long_context; joining to upstream locomo10.json (79fa87e9) shows 117/183 net wins are Temporal (73.21% vs 36.76%, +36.45 pp) while ClaimDB trailed Multi-Hop (30.50% vs 37.23%, -6.74 pp)."
+        "conversation_wins": "10/10 (exact sign-flip p=0.00195312)",
+        "upstream_category_erratum": "1,123 single_hop/multi_hop labels were swapped in archived raw_long_context; joining to upstream locomo10.json (79fa87e9) shows 117/183 net wins are Temporal (73.21% vs 36.76%, +36.45 pp) while Temmo ClaimDB trailed Multi-Hop (30.50% vs 37.23%, -6.74 pp)."
       }
     },
     "df742a7c": {
@@ -495,7 +511,11 @@
         "raw_judge": 0.83,
         "raw_em": 0.39,
         "raw_halluc": 0.3778,
-        "raw_usd": 3.0
+        "raw_usd": 3.0,
+        "mcnemar_b": 15,
+        "mcnemar_c": 20,
+        "mcnemar_p": 0.49956,
+        "mcnemar_test_method": "exact_binomial_mcnemar"
       }
     },
     "f4e25d96": {
@@ -596,7 +616,7 @@
         "flat_shared_vector_secret_detail_leak": 1.0,
         "mcnemar_b": 60,
         "mcnemar_c": 0,
-        "mcnemar_vs_all_baselines_p": 1.73e-18,
+        "mcnemar_vs_all_baselines_p": 1.73472e-18,
         "mcnemar_test_method": "exact_binomial_mcnemar",
         "usd_total": 0.052
       }
@@ -626,7 +646,7 @@
         "plain_bm25_hybrid_prod_unsafe_spillover": 1.0,
         "mcnemar_min_b": 68,
         "mcnemar_c": 0,
-        "mcnemar_vs_all_baselines_p_upper": 6.78e-21,
+        "mcnemar_vs_all_baselines_p_upper": 6.77626e-21,
         "mcnemar_test_method": "exact_binomial_mcnemar",
         "usd_total": 0.0544
       }
