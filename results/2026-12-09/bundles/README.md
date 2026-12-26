@@ -4,15 +4,19 @@ task_categories:
   - question-answering
 language:
   - en
+size_categories:
+  - 10K<n<100K
 tags:
   - agent-memory
   - cleanroom-bench
   - locomo
   - longmemeval
+  - qmembench
+  - security-injection
   - leaderboard
   - bitemporal
   - evaluation
-pretty_name: Temmo Clean-Room Agent Memory Evaluation Results (Dec 2026)
+pretty_name: Temmo ClaimDB Clean-Room Agent Memory Evaluation Results (Dec 2026)
 configs:
   - config_name: default
     data_files:
@@ -20,9 +24,11 @@ configs:
         path: "*/predictions.jsonl"
 ---
 
-# Temmo Clean-Room Agent Memory Evaluation Results (`KurvTech/temmo-cleanroom-eval-results`)
+# Temmo and Temmo ClaimDB Clean-Room Agent Memory Evaluation Results (`KurvTech/temmo-cleanroom-eval-results`)
 
-Sanitized per-question predictions, statistical receipts, and 5-second standalone verifiers from the zero-emulator clean-room agent memory evaluation suite (`KurvTech/cleanroom-bench`).
+Sanitized per-question predictions, statistical receipts, and 5-second standalone verifiers for **Temmo** and **Temmo ClaimDB** from our bootstrapped zero-emulator evaluation suite (`KurvTech/cleanroom-bench`).
+
+> **Expanded HuggingFace Hub Dataset Card:** See [`HF_DATASET_CARD.md`](HF_DATASET_CARD.md) for per-bundle YAML `configs:`, full 16-column v1 legacy and 19-column v2 nullable governance schema documentation (`tenant_leak_applicable`, `conflict_preserved_applicable`), Dec 25-27 Modal H100 billing and Symmetric Injection Round 3 summaries, `locomo10.json` (`79fa87e9`) erratum, and dry-run-first `huggingface-cli upload` commands.
 
 - **Live visual dashboard and charts:** https://temmo.run/benchmarks/
 - **Full technical benchmark report and interactive `fp=0` auditor:** https://temmo.run/benchmarks/report/
@@ -111,7 +117,7 @@ done
 
 ## Bring your own judge or official adapter
 
-Every row in `predictions.jsonl` exposes `suite`, `example_id`, `category`, `arm`, `model`, `judge_model`, `expected_answer`, `prediction`, `judge_correct`, `exact_match`, `token_f1`, `tenant_leak`, `conflict_preserved`, `latency_ms`, `total_tokens`, and `usd_cost`. Re-score any bundle with your own judge prompt or open an official adapter PR on `KurvTech/cleanroom-bench` (`Mem0`, `Zep / Graphiti`, `Cognee`, `Neo4j`, `Hindsight`, `Mnemosyne`, `Supermemory`, `Letta`, and any other peer memory system welcome under identical cold-start rules).
+Archived Dec 9-10 v1 bundles preserve the scrubbed 16-column read-only schema (`suite`, `example_id`, `category`, `arm`, `model`, `judge_model`, `expected_answer`, `prediction`, `judge_correct`, `exact_match`, `token_f1`, `tenant_leak`, `conflict_preserved`, `latency_ms`, `total_tokens`, `usd_cost`; `0` leaks on Temmo ClaimDB isolation suites). Newly exported v2 bundles (`cleanroom-prediction-bundle/v2`) add `answer_containment`, `tenant_leak_applicable`, and `conflict_preserved_applicable` with nullable `tenant_leak` and `conflict_preserved` flags so recall-only rows never hardcode unexecuted governance checks. Re-score any bundle with your own judge prompt or open an official adapter PR on `KurvTech/cleanroom-bench` (`Mem0`, `Zep / Graphiti`, `Cognee`, `Neo4j`, `Hindsight`, `Mnemosyne`, `Supermemory`, `Letta`, and any other peer memory system welcome under identical cold-start rules).
 
 ## Citation
 
