@@ -46,10 +46,12 @@ try:
     from cleanroom.judge_guard import (
         is_abstention as _runner_is_abstention,
         is_factual_abstention as _runner_is_factual_abstention,
+        paired_mcnemar as _runner_paired_mcnemar,
     )
 except ImportError:
     _runner_is_abstention = None
     _runner_is_factual_abstention = None
+    _runner_paired_mcnemar = None
 
 
 SCHEMA_VERSION = "cleanroom-bench/dual-judge-comparable-regrade/v1"
@@ -399,7 +401,11 @@ def wilson_ci_95(successes: int, total: int) -> list[float]:
 
 
 def paired_mcnemar(scores_a: list[int], scores_b: list[int]) -> dict[str, Any]:
-    """Compute two-sided paired McNemar test with continuity correction."""
+    """Compute exact two-sided paired binomial McNemar test without continuity correction."""
+    if _runner_paired_mcnemar is not None:
+        return _runner_paired_mcnemar(scores_a, scores_b)
+    from fractions import Fraction
+
     if len(scores_a) != len(scores_b):
         raise ValueError("scores_a and scores_b must have equal length")
     b = 0  # A=1, B=0
@@ -412,20 +418,34 @@ def paired_mcnemar(scores_a: list[int], scores_b: list[int]) -> dict[str, Any]:
     n_disc = b + c
     if n_disc == 0:
         return {
+            "test_method": "exact_binomial_mcnemar",
+            "continuity_correction": False,
             "n_paired": len(scores_a),
             "b": 0,
             "c": 0,
+            "n_discordant": 0,
             "chi2": 0.0,
             "p_value": 1.0,
+            "p_value_formatted": "1.0",
+            "p_value_scientific": "1.00e+00",
         }
-    chi2 = ((abs(b - c) - 1.0) ** 2) / n_disc if abs(b - c) >= 1 else 0.0
-    p_value = math.erfc(math.sqrt(max(0.0, chi2) / 2.0))
+    k = min(b, c)
+    tail = sum(math.comb(n_disc, i) for i in range(k + 1))
+    p_frac = min(Fraction(1, 1), Fraction(2 * tail, 1 << n_disc))
+    p_val = float(p_frac) or sys.float_info.min
+    chi2 = ((b - c) ** 2) / n_disc
+    p_sci = f"{p_val:.2e}"
     return {
+        "test_method": "exact_binomial_mcnemar",
+        "continuity_correction": False,
         "n_paired": len(scores_a),
         "b": b,
         "c": c,
+        "n_discordant": n_disc,
         "chi2": round(chi2, 4),
-        "p_value": round(p_value, 6),
+        "p_value": p_val,
+        "p_value_formatted": f"{p_val:.5g}" if p_val >= 1e-3 else p_sci,
+        "p_value_scientific": p_sci,
     }
 
 

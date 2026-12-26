@@ -19,67 +19,195 @@ import subprocess
 import sys
 
 
-EXPECTED_PREDICTION_SCHEMA: tuple[tuple[str, type], ...] = (
-    ("suite", str),
-    ("example_id", str),
-    ("category", str),
-    ("arm", str),
-    ("model", str),
-    ("judge_model", str),
-    ("expected_answer", str),
-    ("prediction", str),
-    ("judge_correct", int),
-    ("exact_match", float),
-    ("token_f1", float),
-    ("tenant_leak", bool),
-    ("conflict_preserved", bool),
-    ("latency_ms", float),
-    ("total_tokens", int),
-    ("usd_cost", float),
+EXPECTED_PREDICTION_SCHEMA_V2: tuple[tuple[str, tuple[type, ...]], ...] = (
+    ("suite", (str,)),
+    ("example_id", (str,)),
+    ("category", (str,)),
+    ("arm", (str,)),
+    ("model", (str,)),
+    ("judge_model", (str,)),
+    ("expected_answer", (str,)),
+    ("prediction", (str,)),
+    ("judge_correct", (int,)),
+    ("exact_match", (float, int)),
+    ("answer_containment", (float, int)),
+    ("token_f1", (float, int)),
+    ("tenant_leak_applicable", (bool,)),
+    ("tenant_leak", (bool, type(None))),
+    ("conflict_preserved_applicable", (bool,)),
+    ("conflict_preserved", (bool, type(None))),
+    ("latency_ms", (float, int)),
+    ("total_tokens", (int,)),
+    ("usd_cost", (float, int)),
 )
-EXPECTED_PREDICTION_KEYS: tuple[str, ...] = tuple(k for k, _ in EXPECTED_PREDICTION_SCHEMA)
+EXPECTED_PREDICTION_KEYS_V2: tuple[str, ...] = tuple(k for k, _ in EXPECTED_PREDICTION_SCHEMA_V2)
+
+# Archived Dec 9-10, 2026 v1 prediction schema preserved read-only for SHA-256 verification.
+EXPECTED_PREDICTION_SCHEMA_V1_LEGACY: tuple[tuple[str, tuple[type, ...]], ...] = (
+    ("suite", (str,)),
+    ("example_id", (str,)),
+    ("category", (str,)),
+    ("arm", (str,)),
+    ("model", (str,)),
+    ("judge_model", (str,)),
+    ("expected_answer", (str,)),
+    ("prediction", (str,)),
+    ("judge_correct", (int,)),
+    ("exact_match", (float, int)),
+    ("token_f1", (float, int)),
+    ("tenant_leak", (bool,)),
+    ("conflict_preserved", (bool,)),
+    ("latency_ms", (float, int)),
+    ("total_tokens", (int,)),
+    ("usd_cost", (float, int)),
+)
+EXPECTED_PREDICTION_KEYS_V1_LEGACY: tuple[str, ...] = tuple(
+    k for k, _ in EXPECTED_PREDICTION_SCHEMA_V1_LEGACY
+)
+EXPECTED_PREDICTION_SCHEMA = EXPECTED_PREDICTION_SCHEMA_V2
+EXPECTED_PREDICTION_KEYS = EXPECTED_PREDICTION_KEYS_V2
 
 
-def verify_bundle_schema(bdir: Path, summary: dict) -> list[str]:
+def _matches_expected_types(val: object, expected_types: tuple[type, ...]) -> bool:
+    for expected in expected_types:
+        if expected is bool:
+            if isinstance(val, bool):
+                return True
+        elif expected is int:
+            if isinstance(val, int) and not isinstance(val, bool):
+                return True
+        elif expected is float:
+            if isinstance(val, float):
+                return True
+        elif isinstance(val, expected):
+            return True
+    return False
+
+
+def audit_locomo_category_consistency(rows: list[dict]) -> list[str]:
+    """Detect arm-to-arm category label swaps on identical example_id rows."""
+    seen: dict[str, tuple[str, str]] = {}
+    mismatches: list[str] = []
+    for row in rows:
+        eid = str(row.get("example_id", ""))
+        cat = str(row.get("category", ""))
+        arm = str(row.get("arm", ""))
+        if not eid:
+            continue
+        prev = seen.get(eid)
+        if prev is None:
+            seen[eid] = (arm, cat)
+        elif prev[1] != cat:
+            mismatches.append(
+                f"{eid}: arm {prev[0]!r} has category={prev[1]!r} vs arm {arm!r} category={cat!r}"
+            )
+    return mismatches
+
+
+def verify_bundle_schema(
+    bdir: Path,
+    summary: dict,
+    *,
+    strict_v2: bool = False,
+) -> list[str]:
     errors: list[str] = []
     pred_path = bdir / "predictions.jsonl"
     if not pred_path.exists():
         return [f"{bdir.name}: missing predictions.jsonl"]
 
-    row_count = 0
+    parsed_rows: list[dict] = []
+    detected_schema: str | None = None
+    active_schema: tuple[tuple[str, tuple[type, ...]], ...] | None = None
+
     for line_no, raw in enumerate(pred_path.read_text(encoding="utf-8").splitlines(), start=1):
         stripped = raw.strip()
         if not stripped:
             continue
-        row_count += 1
         obj = json.loads(stripped)
-        if tuple(obj.keys()) != EXPECTED_PREDICTION_KEYS:
-            errors.append(
-                f"{bdir.name}:{line_no}: schema keys {tuple(obj.keys())!r} != {EXPECTED_PREDICTION_KEYS!r}"
-            )
-            break
-        for field_name, expected_type in EXPECTED_PREDICTION_SCHEMA:
-            val = obj[field_name]
-            if expected_type is int:
-                ok = isinstance(val, int) and not isinstance(val, bool)
+        parsed_rows.append(obj)
+        keys = tuple(obj.keys())
+
+        if detected_schema is None:
+            if keys == EXPECTED_PREDICTION_KEYS_V2:
+                detected_schema = "v2"
+                active_schema = EXPECTED_PREDICTION_SCHEMA_V2
+            elif not strict_v2 and keys == EXPECTED_PREDICTION_KEYS_V1_LEGACY:
+                detected_schema = "v1-legacy"
+                active_schema = EXPECTED_PREDICTION_SCHEMA_V1_LEGACY
             else:
-                ok = isinstance(val, expected_type)
-            if not ok:
                 errors.append(
-                    f"{bdir.name}:{line_no}: field {field_name!r} has type {type(val).__name__}, expected {expected_type.__name__}"
+                    f"{bdir.name}:{line_no}: schema keys {keys!r} != {EXPECTED_PREDICTION_KEYS_V2!r}"
                 )
                 break
+        else:
+            expected_keys = (
+                EXPECTED_PREDICTION_KEYS_V2
+                if detected_schema == "v2"
+                else EXPECTED_PREDICTION_KEYS_V1_LEGACY
+            )
+            if keys != expected_keys:
+                errors.append(
+                    f"{bdir.name}:{line_no}: mixed schema keys {keys!r} != {expected_keys!r}"
+                )
+                break
+
+        assert active_schema is not None
+        for field_name, expected_types in active_schema:
+            val = obj[field_name]
+            if not _matches_expected_types(val, expected_types):
+                expected_names = " | ".join(t.__name__ for t in expected_types)
+                errors.append(
+                    f"{bdir.name}:{line_no}: field {field_name!r} has type {type(val).__name__}, "
+                    f"expected {expected_names}"
+                )
+                break
+
+        if not errors and detected_schema == "v2":
+            if obj["tenant_leak_applicable"] is False and obj["tenant_leak"] is not None:
+                errors.append(
+                    f"{bdir.name}:{line_no}: tenant_leak must be null when tenant_leak_applicable is False "
+                    f"(got {obj['tenant_leak']!r})"
+                )
+            if obj["conflict_preserved_applicable"] is False and obj["conflict_preserved"] is not None:
+                errors.append(
+                    f"{bdir.name}:{line_no}: conflict_preserved must be null when "
+                    f"conflict_preserved_applicable is False (got {obj['conflict_preserved']!r})"
+                )
         if errors:
             break
 
-    if row_count == 0:
+    if not parsed_rows:
         errors.append(f"{bdir.name}: empty predictions.jsonl")
+
+    if not errors and detected_schema == "v2":
+        cat_swaps = audit_locomo_category_consistency(parsed_rows)
+        if cat_swaps:
+            errors.append(
+                f"{bdir.name}: found {len(cat_swaps)} cross-arm category swap(s) "
+                f"(first: {cat_swaps[0]})"
+            )
 
     for arm_name, arm_stats in summary.get("arms", {}).items():
         if "tenant_leak_rate" not in arm_stats or "conflict_preserved_rate" not in arm_stats:
             errors.append(
                 f"{bdir.name}: arm {arm_name!r} missing tenant_leak_rate or conflict_preserved_rate"
             )
+        if detected_schema == "v2":
+            if (
+                arm_stats.get("tenant_leak_applicable_n", 0) == 0
+                and arm_stats.get("tenant_leak_rate") is not None
+            ):
+                errors.append(
+                    f"{bdir.name}: arm {arm_name!r} has tenant_leak_applicable_n=0 but non-null tenant_leak_rate"
+                )
+            if (
+                arm_stats.get("conflict_preserved_applicable_n", 0) == 0
+                and arm_stats.get("conflict_preserved_rate") is not None
+            ):
+                errors.append(
+                    f"{bdir.name}: arm {arm_name!r} has conflict_preserved_applicable_n=0 "
+                    "but non-null conflict_preserved_rate"
+                )
     return errors
 
 
@@ -102,6 +230,11 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         default=repo_root / "results" / "2026-12-09",
         help="Path to dated results directory (default: results/2026-12-09).",
+    )
+    parser.add_argument(
+        "--strict-v2",
+        action="store_true",
+        help="Require v2 nullable governance + answer_containment schema on every bundle.",
     )
     args = parser.parse_args(argv)
 
@@ -172,7 +305,7 @@ def main(argv: list[str] | None = None) -> int:
             continue
 
         summary = json.loads(summary_path.read_text(encoding="utf-8"))
-        schema_errors = verify_bundle_schema(bdir, summary)
+        schema_errors = verify_bundle_schema(bdir, summary, strict_v2=args.strict_v2)
         if schema_errors:
             errors.extend(schema_errors)
             continue
